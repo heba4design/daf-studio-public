@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استوديو الدف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d9a441'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23f3e3c3'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#studio" data-tab="studio">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="5"/>
+        <circle cx="32" cy="32" r="21" class="skin"/>
+        <g class="rings" fill="currentColor"><circle cx="32" cy="4.5" r="3"/><circle cx="59.5" cy="32" r="3"/><circle cx="32" cy="59.5" r="3"/><circle cx="4.5" cy="32" r="3"/></g>
+      </svg>
+      <span><b>استوديو الدف</b><small>شيل الموسيقى… وخلّ الدف يزيّنها</small></span>
+    </a>
+    <nav class="tabs" role="tablist">
+      <button data-tab="studio" class="active">الاستوديو</button>
+      <button data-tab="library">موسوعة الدف</button>
+      <button data-tab="history">أعمالي</button>
+      <button data-tab="about">عن الموقع</button>
+    </nav>
+    <div class="status" id="status" title="حالة النظام"><span class="dot"></span><span class="txt">جارٍ التشغيل…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ======================= STUDIO ======================= -->
+  <section id="tab-studio" class="tab active">
+    <div id="upload-view">
+      <div class="hero">
+        <h1>حوّل أي أغنية إلى <span class="hl">نسخة بالدف</span> في دقيقة</h1>
+        <p>نشيل الموسيقى بالذكاء الاصطناعي، ونقيس الإيقاع والسكتات وسرعة الكلام، ونضيف دف وتصفيق على مقاس الأغنية.</p>
+      </div>
+
+      <div class="card upload-card">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.webm,.mp4,.mov,.mkv" hidden>
+          <svg viewBox="0 0 24 24" class="ico-lg"><path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>اسحب الأغنية هنا أو اضغط لاختيار ملف</b>
+          <span class="muted">صوت أو فيديو: MP3، WAV، M4A، MP4…</span>
+          <span class="file-name" id="file-name"></span>
+        </label>
+        <div class="or"><span>أو</span></div>
+        <div class="url-row">
+          <input type="url" id="url" placeholder="حط رابط الأغنية — للاستخدام الشخصي" dir="ltr">
+        </div>
+
+        <div class="settings" id="settings"></div>
+
+        <details class="advanced">
+          <summary>إعدادات متقدمة</summary>
+          <div class="adv-grid" id="advanced"></div>
+        </details>
+
+        <div class="actions">
+          <button class="btn primary big" id="start" disabled>
+            <svg viewBox="0 0 24 24" class="ico"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            ابدأ المعالجة
+          </button>
+          <span class="muted" id="start-hint">اختر ملف أو حط رابط</span>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="feat"><i>🎙️</i><b>فصل نقي للصوت</b><span>أدق نموذج مفتوح حالياً (MelBand‑Roformer) يشيل الموسيقى ويبقي الصوت.</span></div>
+        <div class="feat"><i>🥁</i><b>دف على مقاس الأغنية</b><span>يقيس السرعة والمازورة ويختار إيقاع هادي أو حماسي لكل مقطع.</span></div>
+        <div class="feat"><i>✂️</i><b>سكتات ذكية</b><span>السكتة الطويلة يا تتعبّى بدف، يا تنقص بدون ما يختل الإيقاع.</span></div>
+        <div class="feat"><i>👏</i><b>تصفيق تلقائي</b><span>بالقفلات والمقاطع الحماسية، وتقدر تتحكم فيه بنفسك.</span></div>
+      </div>
+    </div>
+
+    <div id="progress-view" class="card hidden">
+      <div class="prog-head">
+        <div><h2 id="prog-title">جارٍ المعالجة…</h2><span class="muted" id="prog-sub"></span></div>
+        <div class="prog-pct" id="prog-pct">0%</div>
+      </div>
+      <div class="bar"><div id="prog-bar"></div></div>
+      <ol class="steps" id="prog-steps"></ol>
+      <div class="prog-err hidden" id="prog-err"></div>
+      <div class="actions"><button class="btn ghost" id="prog-back">رجوع</button></div>
+    </div>
+
+    <div id="result-view" class="hidden"></div>
+
+    <div id="mark-view" class="hidden"></div>
+  </section>
+
+  <!-- ======================= LIBRARY ======================= -->
+  <section id="tab-library" class="tab">
+    <div class="lib-head">
+      <div>
+        <h1>موسوعة الدف</h1>
+        <p class="muted" id="lib-sub">ضربات وإيقاعات حقيقية مستخرجة من أغاني الدف، مع الإيقاعات العربية الأساسية.</p>
+      </div>
+      <div class="lib-tools">
+        <label title="تغيّر سرعة النمط فقط — صوت الدف نفسه ما يتغيّر أبداً">سرعة النمط <input type="range" id="lib-tempo" min="0.6" max="1.4" step="0.05" value="1"><span id="lib-tempo-val">الأصلية</span></label>
+        <label>الطقم <select id="lib-kit"></select></label>
+      </div>
+    </div>
+    <div class="card pads-card">
+      <div class="pads-title"><b>جرّب الدف بيدك</b><span class="muted">اضغط على الأزرار أو استخدم الكيبورد: <kbd>J</kbd> دم · <kbd>K</kbd> تك · <kbd>L</kbd> تصفيق</span></div>
+      <div class="pads">
+        <button class="pad dum" data-cls="dum"><b>دُم</b><small>J</small></button>
+        <button class="pad tak" data-cls="tak"><b>تَك</b><small>K</small></button>
+        <button class="pad clap" data-cls="clap"><b>تصفيق</b><small>L</small></button>
+      </div>
+    </div>
+    <h2 class="sec-title">إيقاعات الموسوعة <span class="muted" id="fam-count"></span></h2>
+    <div class="fam-grid" id="fam-grid"></div>
+    <h2 class="sec-title">الإيقاعات العربية الأساسية</h2>
+    <div class="fam-grid" id="builtin-grid"></div>
+  </section>
+
+  <!-- ======================= HISTORY ======================= -->
+  <section id="tab-history" class="tab">
+    <h1>أعمالي</h1>
+    <div id="history-list" class="history"></div>
+  </section>
+
+  <!-- ======================= ABOUT ======================= -->
+  <section id="tab-about" class="tab">
+    <div class="card prose">
+      <h1>كيف يشتغل استوديو الدف؟</h1>
+      <ol>
+        <li><b>فصل الصوت:</b> نموذج MelBand‑Roformer يعزل صوت المنشد عن كل الآلات (نقاء الصوت ~12.6dB، أعلى من Demucs).</li>
+        <li><b>التحليل:</b> نحدد الإيقاع والمازورة (Beat This!)، ونقيس علو الصوت وانخفاضه، وسرعة المقاطع، ونلقى السكتات اللي خلّفتها الموسيقى.</li>
+        <li><b>التقسيم:</b> نقسم الأغنية لمقاطع (مقطع/كورس/مقدمة/سكتة) حسب التشابه والطاقة، ونكتشف الموال الحر عشان ما نحط عليه دف.</li>
+        <li><b>إيقاع الأصلية:</b> نفصل طبول الأغنية الأصلية ونعرف وين يشتغل إيقاعها ووين يوقف، والدف يتبعه: يسكت وقت الموال ووين ما تسكت الطبول.</li>
+        <li><b>الأغاني الهادية:</b> طابع الأغنية يعتمد أكثر شي على سرعة الكلمات، فالطربية الهادية تاخذ دف خفيف بدون تصفيق، وبنص السرعة إذا كان الغناء بطيء والنبض سريع.</li>
+        <li><b>زوائد الكليبات:</b> نفرّق بين الغناء والكلام من ثبات طبقة الصوت، ونقص الكلام والمؤثرات والصورة بدون صوت قبل الأغنية وبعدها (من الصوت والفيديو).</li>
+        <li><b>اختيار الإيقاع:</b> نقيس وين كانت ضربات الموسيقى الأصلية داخل المازورة، ونختار من الموسوعة إيقاع الدف الأقرب لها ولسرعة الأغنية.</li>
+        <li><b>التوزيع:</b> إيقاع واحد متزن طول الأغنية؛ تتغيّر بس شدّته بين المقاطع الهادية والحماسية، والتصفيق بنمط واحد كذلك، و"الرول" فقط قبل الدخول على مقطع أقوى.</li>
+        <li><b>روح الدف:</b> نفس الإيقاع ونفس السرعة، بس مو نفس المازورة مكررة: مثل العازف الحقيقي، كل رابع مازورة فيها لمسة خفيفة، وآخر الجملة لفّة أكبر، وبداية الجملة أقوى شوي. التنويع مأخوذ من تسجيل الإيقاع نفسه في الموسوعة (ضربات عزفها العازف فعلاً)، وكل ضربة هي صوت الدف الحقيقي بدون أي تعديل، يتغيّر بس علوّها. وتقدر تختار «ثابت» إذا تبي نفس المازورة بالضبط.</li>
+        <li><b>السكتات:</b> القصيرة والمتوسطة يكمّلها الدف بنفس النمط، والطويلة تنقص على حدود المازورة عشان ما يختل الإيقاع.</li>
+        <li><b>تحديدك أنت:</b> تقدر تحدد بنفسك الأجزاء اللي تنقص، والأماكن اللي يسكت فيها الدف، وترجّع أي جزء قصّه الموقع. قبل ما ينضاف الدف (تسمع صوت المنشد بس، بدون موسيقى) أو بعد ما تجهز النتيجة. التحديد يتقرّب لأقرب مازورة عشان يبقى الإيقاع موزون.</li>
+        <li><b>صوت الدف طبيعي:</b> نستخدم ضربات دف وتصفيق حقيقية كما سُجّلت — بدون صدى، وبدون تغيير طبقة الصوت أو سرعته، وبدون أي مؤثر. المكساج يضبط العلو فقط على ‎-14 LUFS (المعيار المعتمد في منصات الاستماع).</li>
+      </ol>
+      <h2>موسوعة الدف</h2>
+      <p>كل أغنية من مجموعتك تعطينا طقم ضربات (دم، تك، تصفيق) وإيقاعاتها المتكررة بثلاث شدّات، مع لوبات صوتية حقيقية. ما فيه أي صوت مُصنّع بالكمبيوتر: كل الضربات دف وتصفيق حقيقي كما سُجّلت.</p>
+      <h2>ملاحظة الحقوق</h2>
+      <p class="muted">الموقع مصمم للاستخدام الشخصي على جهازك. إذا بتنشره للعامة: سجّل ضربات دف بنفسك (دم، تك، تصفيق) أو اشترِ عينات دف مرخّصة بدل العينات المستخرجة من التسجيلات التجارية، وعطّل خيار الروابط.</p>
+    </div>
+  </section>
+</main>
+
+<div id="popover" class="popover hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

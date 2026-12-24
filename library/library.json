@@ -1,0 +1,6550 @@
+{
+ "version": 1,
+ "kits": [
+  {
+   "id": "k_daf01",
+   "name": "دف متوسط 3",
+   "source": "daf01",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf01/dum_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf01/dum_02.wav",
+      "gain": -0.11
+     },
+     {
+      "file": "kits/daf01/dum_03.wav",
+      "gain": -0.25
+     },
+     {
+      "file": "kits/daf01/dum_04.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/dum_05.wav",
+      "gain": -0.31
+     },
+     {
+      "file": "kits/daf01/dum_06.wav",
+      "gain": -0.33
+     },
+     {
+      "file": "kits/daf01/dum_07.wav",
+      "gain": -0.36
+     },
+     {
+      "file": "kits/daf01/dum_08.wav",
+      "gain": -0.3
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf01/tak_01.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_03.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_04.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_05.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf01/tak_06.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_07.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf01/tak_08.wav",
+      "gain": 0.0
+     }
+    ],
+    "clap": []
+   }
+  },
+  {
+   "id": "k_daf02",
+   "name": "دف متوسط 5",
+   "source": "daf02",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf02/dum_01.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf02/dum_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf02/dum_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf02/dum_04.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/dum_05.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/dum_06.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf02/dum_07.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/dum_08.wav",
+      "gain": -0.02
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf02/tak_01.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/tak_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf02/tak_03.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf02/tak_04.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf02/tak_05.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/tak_06.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf02/tak_07.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf02/tak_08.wav",
+      "gain": -0.02
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf02/clap_01.wav",
+      "gain": -0.04
+     },
+     {
+      "file": "kits/daf02/clap_02.wav",
+      "gain": -0.04
+     },
+     {
+      "file": "kits/daf02/clap_03.wav",
+      "gain": -8.34
+     },
+     {
+      "file": "kits/daf02/clap_04.wav",
+      "gain": -0.07
+     },
+     {
+      "file": "kits/daf02/clap_05.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf02/clap_06.wav",
+      "gain": -0.46
+     },
+     {
+      "file": "kits/daf02/clap_07.wav",
+      "gain": -1.11
+     },
+     {
+      "file": "kits/daf02/clap_08.wav",
+      "gain": -0.96
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf03",
+   "name": "دف متوسط 2",
+   "source": "daf03",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf03/dum_01.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf03/dum_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf03/dum_03.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf03/dum_04.wav",
+      "gain": -0.05
+     },
+     {
+      "file": "kits/daf03/dum_05.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf03/dum_06.wav",
+      "gain": -0.09
+     },
+     {
+      "file": "kits/daf03/dum_07.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf03/dum_08.wav",
+      "gain": -0.01
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf03/tak_01.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf03/tak_02.wav",
+      "gain": -0.24
+     },
+     {
+      "file": "kits/daf03/tak_03.wav",
+      "gain": -0.52
+     },
+     {
+      "file": "kits/daf03/tak_04.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf03/tak_05.wav",
+      "gain": -0.07
+     },
+     {
+      "file": "kits/daf03/tak_06.wav",
+      "gain": -0.81
+     },
+     {
+      "file": "kits/daf03/tak_07.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf03/tak_08.wav",
+      "gain": -1.55
+     }
+    ],
+    "clap": []
+   }
+  },
+  {
+   "id": "k_daf04",
+   "name": "دف حماسي 2",
+   "source": "daf04",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf04/dum_01.wav",
+      "gain": -1.08
+     },
+     {
+      "file": "kits/daf04/dum_02.wav",
+      "gain": -0.38
+     },
+     {
+      "file": "kits/daf04/dum_03.wav",
+      "gain": -0.66
+     },
+     {
+      "file": "kits/daf04/dum_04.wav",
+      "gain": -0.71
+     },
+     {
+      "file": "kits/daf04/dum_05.wav",
+      "gain": -0.43
+     },
+     {
+      "file": "kits/daf04/dum_06.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf04/dum_07.wav",
+      "gain": -0.04
+     },
+     {
+      "file": "kits/daf04/dum_08.wav",
+      "gain": -0.94
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf04/tak_01.wav",
+      "gain": -0.72
+     },
+     {
+      "file": "kits/daf04/tak_02.wav",
+      "gain": -0.69
+     },
+     {
+      "file": "kits/daf04/tak_03.wav",
+      "gain": -0.14
+     },
+     {
+      "file": "kits/daf04/tak_04.wav",
+      "gain": -0.22
+     },
+     {
+      "file": "kits/daf04/tak_05.wav",
+      "gain": -0.07
+     },
+     {
+      "file": "kits/daf04/tak_06.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf04/tak_07.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf04/tak_08.wav",
+      "gain": -0.15
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf04/clap_01.wav",
+      "gain": -0.21
+     },
+     {
+      "file": "kits/daf04/clap_02.wav",
+      "gain": -0.43
+     },
+     {
+      "file": "kits/daf04/clap_03.wav",
+      "gain": -0.46
+     },
+     {
+      "file": "kits/daf04/clap_04.wav",
+      "gain": -0.33
+     },
+     {
+      "file": "kits/daf04/clap_05.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf04/clap_06.wav",
+      "gain": -2.62
+     },
+     {
+      "file": "kits/daf04/clap_07.wav",
+      "gain": -1.0
+     },
+     {
+      "file": "kits/daf04/clap_08.wav",
+      "gain": -4.24
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf05",
+   "name": "دف حماسي 3",
+   "source": "daf05",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf05/dum_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf05/dum_02.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf05/dum_03.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf05/dum_04.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf05/dum_05.wav",
+      "gain": -0.39
+     },
+     {
+      "file": "kits/daf05/dum_06.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf05/dum_07.wav",
+      "gain": -0.26
+     },
+     {
+      "file": "kits/daf05/dum_08.wav",
+      "gain": -0.02
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf05/tak_01.wav",
+      "gain": -0.5
+     },
+     {
+      "file": "kits/daf05/tak_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf05/tak_03.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf05/tak_04.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf05/tak_05.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf05/tak_06.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf05/tak_07.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf05/tak_08.wav",
+      "gain": -0.01
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf05/clap_01.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf05/clap_02.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf05/clap_03.wav",
+      "gain": -0.41
+     },
+     {
+      "file": "kits/daf05/clap_04.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf05/clap_05.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf05/clap_06.wav",
+      "gain": -0.39
+     },
+     {
+      "file": "kits/daf05/clap_07.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf05/clap_08.wav",
+      "gain": -0.43
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf06",
+   "name": "دف متوسط 1",
+   "source": "daf06",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf06/dum_01.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf06/dum_02.wav",
+      "gain": -1.27
+     },
+     {
+      "file": "kits/daf06/dum_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf06/dum_04.wav",
+      "gain": -0.19
+     },
+     {
+      "file": "kits/daf06/dum_05.wav",
+      "gain": -0.99
+     },
+     {
+      "file": "kits/daf06/dum_06.wav",
+      "gain": -0.13
+     },
+     {
+      "file": "kits/daf06/dum_07.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf06/dum_08.wav",
+      "gain": -0.31
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf06/tak_01.wav",
+      "gain": -0.62
+     },
+     {
+      "file": "kits/daf06/tak_02.wav",
+      "gain": -0.51
+     },
+     {
+      "file": "kits/daf06/tak_03.wav",
+      "gain": -0.4
+     },
+     {
+      "file": "kits/daf06/tak_04.wav",
+      "gain": -0.85
+     },
+     {
+      "file": "kits/daf06/tak_05.wav",
+      "gain": -0.7
+     },
+     {
+      "file": "kits/daf06/tak_06.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf06/tak_07.wav",
+      "gain": -0.63
+     },
+     {
+      "file": "kits/daf06/tak_08.wav",
+      "gain": -0.08
+     }
+    ],
+    "clap": []
+   }
+  },
+  {
+   "id": "k_daf07",
+   "name": "دف حماسي 4",
+   "source": "daf07",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf07/dum_01.wav",
+      "gain": -1.02
+     },
+     {
+      "file": "kits/daf07/dum_02.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf07/dum_03.wav",
+      "gain": -1.56
+     },
+     {
+      "file": "kits/daf07/dum_04.wav",
+      "gain": -0.62
+     },
+     {
+      "file": "kits/daf07/dum_05.wav",
+      "gain": -0.53
+     },
+     {
+      "file": "kits/daf07/dum_06.wav",
+      "gain": -0.65
+     },
+     {
+      "file": "kits/daf07/dum_07.wav",
+      "gain": -0.68
+     },
+     {
+      "file": "kits/daf07/dum_08.wav",
+      "gain": -0.12
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf07/tak_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf07/tak_02.wav",
+      "gain": -0.08
+     },
+     {
+      "file": "kits/daf07/tak_03.wav",
+      "gain": -0.39
+     },
+     {
+      "file": "kits/daf07/tak_04.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf07/tak_05.wav",
+      "gain": -0.3
+     },
+     {
+      "file": "kits/daf07/tak_06.wav",
+      "gain": -0.54
+     },
+     {
+      "file": "kits/daf07/tak_07.wav",
+      "gain": -1.29
+     },
+     {
+      "file": "kits/daf07/tak_08.wav",
+      "gain": -0.43
+     }
+    ],
+    "clap": []
+   }
+  },
+  {
+   "id": "k_daf08",
+   "name": "دف حماسي 5",
+   "source": "daf08",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf08/dum_01.wav",
+      "gain": -0.45
+     },
+     {
+      "file": "kits/daf08/dum_02.wav",
+      "gain": -1.23
+     },
+     {
+      "file": "kits/daf08/dum_03.wav",
+      "gain": -0.37
+     },
+     {
+      "file": "kits/daf08/dum_04.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf08/dum_05.wav",
+      "gain": -1.14
+     },
+     {
+      "file": "kits/daf08/dum_06.wav",
+      "gain": -0.59
+     },
+     {
+      "file": "kits/daf08/dum_07.wav",
+      "gain": -0.38
+     },
+     {
+      "file": "kits/daf08/dum_08.wav",
+      "gain": -0.12
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf08/tak_01.wav",
+      "gain": -0.04
+     },
+     {
+      "file": "kits/daf08/tak_02.wav",
+      "gain": -0.76
+     },
+     {
+      "file": "kits/daf08/tak_03.wav",
+      "gain": -0.7
+     },
+     {
+      "file": "kits/daf08/tak_04.wav",
+      "gain": -0.59
+     },
+     {
+      "file": "kits/daf08/tak_05.wav",
+      "gain": -1.03
+     },
+     {
+      "file": "kits/daf08/tak_06.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf08/tak_07.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf08/tak_08.wav",
+      "gain": -0.71
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf08/clap_01.wav",
+      "gain": -0.7
+     },
+     {
+      "file": "kits/daf08/clap_02.wav",
+      "gain": -2.02
+     },
+     {
+      "file": "kits/daf08/clap_03.wav",
+      "gain": -1.15
+     },
+     {
+      "file": "kits/daf08/clap_04.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf08/clap_05.wav",
+      "gain": -1.73
+     },
+     {
+      "file": "kits/daf08/clap_06.wav",
+      "gain": -1.47
+     },
+     {
+      "file": "kits/daf08/clap_07.wav",
+      "gain": -1.0
+     },
+     {
+      "file": "kits/daf08/clap_08.wav",
+      "gain": -2.9
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf09",
+   "name": "دف متوسط 6",
+   "source": "daf09",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf09/dum_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf09/dum_02.wav",
+      "gain": -0.58
+     },
+     {
+      "file": "kits/daf09/dum_03.wav",
+      "gain": -0.34
+     },
+     {
+      "file": "kits/daf09/dum_04.wav",
+      "gain": -1.02
+     },
+     {
+      "file": "kits/daf09/dum_05.wav",
+      "gain": -0.7
+     },
+     {
+      "file": "kits/daf09/dum_06.wav",
+      "gain": -1.0
+     },
+     {
+      "file": "kits/daf09/dum_07.wav",
+      "gain": -0.45
+     },
+     {
+      "file": "kits/daf09/dum_08.wav",
+      "gain": -0.44
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf09/tak_01.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf09/tak_02.wav",
+      "gain": -0.1
+     },
+     {
+      "file": "kits/daf09/tak_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf09/tak_04.wav",
+      "gain": -0.61
+     },
+     {
+      "file": "kits/daf09/tak_05.wav",
+      "gain": -0.3
+     },
+     {
+      "file": "kits/daf09/tak_06.wav",
+      "gain": -0.04
+     },
+     {
+      "file": "kits/daf09/tak_07.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf09/tak_08.wav",
+      "gain": -0.62
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf09/clap_01.wav",
+      "gain": -2.33
+     },
+     {
+      "file": "kits/daf09/clap_02.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf09/clap_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf09/clap_04.wav",
+      "gain": -0.77
+     },
+     {
+      "file": "kits/daf09/clap_05.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf09/clap_06.wav",
+      "gain": -0.07
+     },
+     {
+      "file": "kits/daf09/clap_07.wav",
+      "gain": -0.31
+     },
+     {
+      "file": "kits/daf09/clap_08.wav",
+      "gain": -0.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf10",
+   "name": "دف هادي 1",
+   "source": "daf10",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf10/dum_01.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf10/dum_02.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf10/dum_03.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf10/dum_04.wav",
+      "gain": -0.05
+     },
+     {
+      "file": "kits/daf10/dum_05.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf10/dum_06.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf10/dum_07.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf10/dum_08.wav",
+      "gain": -0.01
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf10/tak_01.wav",
+      "gain": -1.2
+     },
+     {
+      "file": "kits/daf10/tak_02.wav",
+      "gain": -0.84
+     },
+     {
+      "file": "kits/daf10/tak_03.wav",
+      "gain": -0.73
+     },
+     {
+      "file": "kits/daf10/tak_04.wav",
+      "gain": -0.73
+     },
+     {
+      "file": "kits/daf10/tak_05.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf10/tak_06.wav",
+      "gain": -0.63
+     },
+     {
+      "file": "kits/daf10/tak_07.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf10/tak_08.wav",
+      "gain": -0.59
+     }
+    ],
+    "clap": []
+   }
+  },
+  {
+   "id": "k_daf11",
+   "name": "دف متوسط 7",
+   "source": "daf11",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf11/dum_01.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf11/dum_02.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf11/dum_03.wav",
+      "gain": -0.0
+     },
+     {
+      "file": "kits/daf11/dum_04.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf11/dum_05.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf11/dum_06.wav",
+      "gain": -0.01
+     },
+     {
+      "file": "kits/daf11/dum_07.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf11/dum_08.wav",
+      "gain": -0.22
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf11/tak_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf11/tak_02.wav",
+      "gain": -0.69
+     },
+     {
+      "file": "kits/daf11/tak_03.wav",
+      "gain": -0.85
+     },
+     {
+      "file": "kits/daf11/tak_04.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf11/tak_05.wav",
+      "gain": -2.57
+     },
+     {
+      "file": "kits/daf11/tak_06.wav",
+      "gain": -1.06
+     },
+     {
+      "file": "kits/daf11/tak_07.wav",
+      "gain": -0.23
+     },
+     {
+      "file": "kits/daf11/tak_08.wav",
+      "gain": -2.16
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf11/clap_01.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf11/clap_02.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf11/clap_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf11/clap_04.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf11/clap_05.wav",
+      "gain": -0.73
+     },
+     {
+      "file": "kits/daf11/clap_06.wav",
+      "gain": -0.02
+     },
+     {
+      "file": "kits/daf11/clap_07.wav",
+      "gain": -0.03
+     },
+     {
+      "file": "kits/daf11/clap_08.wav",
+      "gain": -0.03
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf12",
+   "name": "دف متوسط 4",
+   "source": "daf12",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf12/dum_01.wav",
+      "gain": -0.4
+     },
+     {
+      "file": "kits/daf12/dum_02.wav",
+      "gain": -0.36
+     },
+     {
+      "file": "kits/daf12/dum_03.wav",
+      "gain": -0.79
+     },
+     {
+      "file": "kits/daf12/dum_04.wav",
+      "gain": -0.71
+     },
+     {
+      "file": "kits/daf12/dum_05.wav",
+      "gain": -0.66
+     },
+     {
+      "file": "kits/daf12/dum_06.wav",
+      "gain": -0.45
+     },
+     {
+      "file": "kits/daf12/dum_07.wav",
+      "gain": -0.79
+     },
+     {
+      "file": "kits/daf12/dum_08.wav",
+      "gain": 0.0
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf12/tak_01.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf12/tak_02.wav",
+      "gain": -1.96
+     },
+     {
+      "file": "kits/daf12/tak_03.wav",
+      "gain": -0.44
+     },
+     {
+      "file": "kits/daf12/tak_04.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf12/tak_05.wav",
+      "gain": -0.97
+     },
+     {
+      "file": "kits/daf12/tak_06.wav",
+      "gain": -1.14
+     },
+     {
+      "file": "kits/daf12/tak_07.wav",
+      "gain": -1.36
+     },
+     {
+      "file": "kits/daf12/tak_08.wav",
+      "gain": -1.85
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf12/clap_01.wav",
+      "gain": -0.37
+     },
+     {
+      "file": "kits/daf12/clap_02.wav",
+      "gain": -0.05
+     },
+     {
+      "file": "kits/daf12/clap_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf12/clap_04.wav",
+      "gain": -0.86
+     },
+     {
+      "file": "kits/daf12/clap_05.wav",
+      "gain": -5.25
+     },
+     {
+      "file": "kits/daf12/clap_06.wav",
+      "gain": -6.8
+     },
+     {
+      "file": "kits/daf12/clap_07.wav",
+      "gain": -4.09
+     },
+     {
+      "file": "kits/daf12/clap_08.wav",
+      "gain": -0.36
+     }
+    ]
+   }
+  },
+  {
+   "id": "k_daf13",
+   "name": "دف حماسي 1",
+   "source": "daf13",
+   "samples": {
+    "dum": [
+     {
+      "file": "kits/daf13/dum_01.wav",
+      "gain": -1.13
+     },
+     {
+      "file": "kits/daf13/dum_02.wav",
+      "gain": -0.87
+     },
+     {
+      "file": "kits/daf13/dum_03.wav",
+      "gain": -1.69
+     },
+     {
+      "file": "kits/daf13/dum_04.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf13/dum_05.wav",
+      "gain": -0.99
+     },
+     {
+      "file": "kits/daf13/dum_06.wav",
+      "gain": -2.76
+     },
+     {
+      "file": "kits/daf13/dum_07.wav",
+      "gain": -3.08
+     },
+     {
+      "file": "kits/daf13/dum_08.wav",
+      "gain": -0.95
+     }
+    ],
+    "tak": [
+     {
+      "file": "kits/daf13/tak_01.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf13/tak_02.wav",
+      "gain": -1.18
+     },
+     {
+      "file": "kits/daf13/tak_03.wav",
+      "gain": -0.8
+     },
+     {
+      "file": "kits/daf13/tak_04.wav",
+      "gain": -0.89
+     },
+     {
+      "file": "kits/daf13/tak_05.wav",
+      "gain": -0.35
+     },
+     {
+      "file": "kits/daf13/tak_06.wav",
+      "gain": -1.28
+     },
+     {
+      "file": "kits/daf13/tak_07.wav",
+      "gain": -0.42
+     },
+     {
+      "file": "kits/daf13/tak_08.wav",
+      "gain": -2.01
+     }
+    ],
+    "clap": [
+     {
+      "file": "kits/daf13/clap_01.wav",
+      "gain": -0.56
+     },
+     {
+      "file": "kits/daf13/clap_02.wav",
+      "gain": -0.9
+     },
+     {
+      "file": "kits/daf13/clap_03.wav",
+      "gain": 0.0
+     },
+     {
+      "file": "kits/daf13/clap_04.wav",
+      "gain": -2.68
+     },
+     {
+      "file": "kits/daf13/clap_05.wav",
+      "gain": -2.67
+     },
+     {
+      "file": "kits/daf13/clap_06.wav",
+      "gain": -1.68
+     },
+     {
+      "file": "kits/daf13/clap_07.wav",
+      "gain": -0.51
+     },
+     {
+      "file": "kits/daf13/clap_08.wav",
+      "gain": -1.76
+     }
+    ]
+   }
+  }
+ ],
+ "families": [
+  {
+   "id": "daf01",
+   "name": "إيقاع متوسط 3",
+   "kit": "k_daf01",
+   "bpm": 105.3,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.016,
+   "energy": 0.53,
+   "character": "medium",
+   "strokes": {
+    "dum": 396,
+    "tak": 426,
+    "clap": 13
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf01_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.703,
+        -0.144
+       ],
+       [
+        4,
+        "tak",
+        0.726,
+        -0.168
+       ],
+       [
+        8,
+        "dum",
+        0.745,
+        -0.062
+       ],
+       [
+        10,
+        "tak",
+        0.694,
+        -0.154
+       ],
+       [
+        14,
+        "dum",
+        0.664,
+        -0.116
+       ]
+      ],
+      "count": 45,
+      "derived": true,
+      "density": 3.25,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf01_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.937,
+        -0.144
+       ],
+       [
+        4,
+        "tak",
+        0.968,
+        -0.168
+       ],
+       [
+        7,
+        "tak",
+        0.422,
+        -0.099
+       ],
+       [
+        8,
+        "dum",
+        0.993,
+        -0.062
+       ],
+       [
+        10,
+        "tak",
+        0.925,
+        -0.154
+       ],
+       [
+        12,
+        "tak",
+        0.443,
+        -0.162
+       ],
+       [
+        14,
+        "dum",
+        0.885,
+        -0.116
+       ]
+      ],
+      "count": 45,
+      "derived": false,
+      "density": 5.02,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf01_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.825,
+        -0.175
+       ],
+       [
+        1,
+        "dum",
+        0.672,
+        -0.114
+       ],
+       [
+        2,
+        "dum",
+        0.634,
+        -0.073
+       ],
+       [
+        3,
+        "dum",
+        0.546,
+        -0.092
+       ],
+       [
+        4,
+        "tak",
+        0.97,
+        -0.131
+       ],
+       [
+        5,
+        "dum",
+        0.58,
+        -0.032
+       ],
+       [
+        6,
+        "dum",
+        0.661,
+        0.019
+       ],
+       [
+        7,
+        "tak",
+        0.791,
+        -0.068
+       ],
+       [
+        8,
+        "dum",
+        0.984,
+        -0.155
+       ],
+       [
+        10,
+        "tak",
+        0.928,
+        -0.154
+       ],
+       [
+        12,
+        "tak",
+        0.458,
+        -0.147
+       ],
+       [
+        14,
+        "dum",
+        0.88,
+        -0.106
+       ]
+      ],
+      "count": 5,
+      "derived": false,
+      "density": 8.3,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf01_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.937,
+       -0.144
+      ],
+      [
+       4,
+       "tak",
+       0.968,
+       -0.168
+      ],
+      [
+       7,
+       "tak",
+       0.422,
+       -0.099
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 240.2,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.914,
+        -0.203
+       ],
+       [
+        4,
+        "tak",
+        0.964,
+        -0.191
+       ],
+       [
+        7,
+        "tak",
+        0.082,
+        -0.058
+       ],
+       [
+        8,
+        "dum",
+        0.964,
+        -0.072
+       ],
+       [
+        10,
+        "tak",
+        0.752,
+        -0.153
+       ],
+       [
+        12,
+        "tak",
+        0.442,
+        -0.207
+       ],
+       [
+        14,
+        "dum",
+        0.814,
+        -0.123
+       ]
+      ],
+      "count": 12,
+      "size": 1
+     }
+    ],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.862,
+        -0.195
+       ],
+       [
+        4,
+        "tak",
+        0.983,
+        -0.232
+       ],
+       [
+        7,
+        "tak",
+        0.59,
+        -0.2
+       ],
+       [
+        8,
+        "tak",
+        0.833,
+        -0.209
+       ],
+       [
+        10,
+        "dum",
+        0.816,
+        -0.168
+       ],
+       [
+        12,
+        "dum",
+        0.872,
+        -0.173
+       ],
+       [
+        14,
+        "dum",
+        0.748,
+        -0.11
+       ]
+      ],
+      "count": 13,
+      "size": 3
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.956,
+        -0.084
+       ],
+       [
+        4,
+        "tak",
+        0.951,
+        -0.198
+       ],
+       [
+        7,
+        "tak",
+        0.082,
+        -0.119
+       ],
+       [
+        8,
+        "tak",
+        0.79,
+        -0.204
+       ],
+       [
+        10,
+        "dum",
+        0.905,
+        -0.169
+       ],
+       [
+        12,
+        "tak",
+        0.742,
+        -0.124
+       ],
+       [
+        14,
+        "dum",
+        0.728,
+        -0.159
+       ]
+      ],
+      "count": 10,
+      "size": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "daf02",
+   "name": "إيقاع متوسط 5",
+   "kit": "k_daf02",
+   "bpm": 107.1,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.096,
+   "energy": 0.54,
+   "character": "medium",
+   "strokes": {
+    "dum": 211,
+    "tak": 392,
+    "clap": 64
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf02_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.748,
+        -0.147
+       ],
+       [
+        2,
+        "tak",
+        0.74,
+        -0.193
+       ],
+       [
+        6,
+        "dum",
+        0.711,
+        -0.132
+       ],
+       [
+        8,
+        "dum",
+        0.745,
+        -0.211
+       ],
+       [
+        12,
+        "tak",
+        0.715,
+        -0.223
+       ]
+      ],
+      "count": 41,
+      "derived": true,
+      "density": 3.37,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf02_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.997,
+        -0.147
+       ],
+       [
+        2,
+        "tak",
+        0.987,
+        -0.193
+       ],
+       [
+        4,
+        "clap",
+        0.691,
+        -0.219
+       ],
+       [
+        6,
+        "dum",
+        0.948,
+        -0.132
+       ],
+       [
+        8,
+        "dum",
+        0.993,
+        -0.211
+       ],
+       [
+        12,
+        "tak",
+        0.953,
+        -0.223
+       ],
+       [
+        15,
+        "tak",
+        0.51,
+        -0.183
+       ]
+      ],
+      "count": 41,
+      "derived": false,
+      "density": 5.31,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf02_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.999,
+        -0.154
+       ],
+       [
+        2,
+        "dum",
+        0.976,
+        -0.123
+       ],
+       [
+        4,
+        "tak",
+        0.85,
+        -0.131
+       ],
+       [
+        6,
+        "dum",
+        0.99,
+        -0.017
+       ],
+       [
+        8,
+        "dum",
+        0.982,
+        -0.171
+       ],
+       [
+        10,
+        "tak",
+        0.369,
+        -0.088
+       ],
+       [
+        12,
+        "tak",
+        1.0,
+        -0.234
+       ],
+       [
+        15,
+        "tak",
+        0.533,
+        -0.122
+       ]
+      ],
+      "count": 3,
+      "derived": false,
+      "density": 6.15,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf02_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.997,
+       -0.147
+      ],
+      [
+       2,
+       "tak",
+       0.987,
+       -0.193
+      ],
+      [
+       6,
+       "dum",
+       0.948,
+       -0.132
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 197.9,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.995,
+        -0.129
+       ],
+       [
+        2,
+        "tak",
+        0.994,
+        -0.196
+       ],
+       [
+        4,
+        "tak",
+        0.734,
+        -0.197
+       ],
+       [
+        6,
+        "dum",
+        0.956,
+        -0.15
+       ],
+       [
+        8,
+        "dum",
+        0.992,
+        -0.216
+       ],
+       [
+        12,
+        "tak",
+        0.962,
+        -0.229
+       ],
+       [
+        15,
+        "tak",
+        0.565,
+        -0.192
+       ]
+      ],
+      "count": 12,
+      "size": 1
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.994,
+        -0.05
+       ],
+       [
+        0,
+        "tak",
+        0.972,
+        -0.331
+       ],
+       [
+        2,
+        "tak",
+        0.981,
+        -0.179
+       ],
+       [
+        6,
+        "dum",
+        0.953,
+        -0.152
+       ],
+       [
+        8,
+        "dum",
+        0.998,
+        -0.222
+       ],
+       [
+        10,
+        "dum",
+        0.074,
+        0.132
+       ],
+       [
+        12,
+        "tak",
+        0.979,
+        -0.253
+       ],
+       [
+        15,
+        "tak",
+        0.488,
+        -0.165
+       ]
+      ],
+      "count": 4,
+      "size": 1
+     }
+    ],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.966,
+        -0.142
+       ],
+       [
+        2,
+        "tak",
+        0.973,
+        -0.193
+       ],
+       [
+        4,
+        "tak",
+        0.755,
+        -0.089
+       ],
+       [
+        6,
+        "dum",
+        0.935,
+        -0.101
+       ],
+       [
+        8,
+        "tak",
+        0.962,
+        -0.358
+       ],
+       [
+        10,
+        "tak",
+        0.107,
+        -0.07
+       ],
+       [
+        12,
+        "tak",
+        0.992,
+        -0.168
+       ],
+       [
+        15,
+        "tak",
+        0.52,
+        -0.153
+       ]
+      ],
+      "count": 2,
+      "size": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "daf03",
+   "name": "إيقاع متوسط 2",
+   "kit": "k_daf03",
+   "bpm": 100.0,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.0,
+   "energy": 0.5,
+   "character": "medium",
+   "strokes": {
+    "dum": 163,
+    "tak": 678,
+    "clap": 0
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf03_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.637,
+        -0.219
+       ],
+       [
+        2,
+        "tak",
+        0.673,
+        -0.252
+       ],
+       [
+        6,
+        "tak",
+        0.673,
+        -0.219
+       ],
+       [
+        10,
+        "dum",
+        0.613,
+        -0.178
+       ],
+       [
+        12,
+        "tak",
+        0.617,
+        -0.249
+       ]
+      ],
+      "count": 62,
+      "derived": true,
+      "density": 2.82,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf03_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.85,
+        -0.219
+       ],
+       [
+        2,
+        "tak",
+        0.897,
+        -0.252
+       ],
+       [
+        5,
+        "tak",
+        0.064,
+        -0.05
+       ],
+       [
+        6,
+        "tak",
+        0.897,
+        -0.219
+       ],
+       [
+        9,
+        "tak",
+        0.135,
+        -0.173
+       ],
+       [
+        10,
+        "dum",
+        0.817,
+        -0.178
+       ],
+       [
+        12,
+        "tak",
+        0.823,
+        -0.249
+       ],
+       [
+        14,
+        "tak",
+        0.475,
+        -0.175
+       ],
+       [
+        15,
+        "tak",
+        0.116,
+        -0.137
+       ]
+      ],
+      "count": 62,
+      "derived": false,
+      "density": 4.39,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf03_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.952,
+        -0.219
+       ],
+       [
+        2,
+        "tak",
+        0.897,
+        -0.252
+       ],
+       [
+        5,
+        "tak",
+        0.064,
+        -0.05
+       ],
+       [
+        6,
+        "tak",
+        0.897,
+        -0.219
+       ],
+       [
+        9,
+        "tak",
+        0.135,
+        -0.173
+       ],
+       [
+        10,
+        "dum",
+        0.817,
+        -0.178
+       ],
+       [
+        12,
+        "tak",
+        0.823,
+        -0.249
+       ],
+       [
+        14,
+        "tak",
+        0.475,
+        -0.175
+       ],
+       [
+        15,
+        "tak",
+        0.116,
+        -0.137
+       ]
+      ],
+      "count": 62,
+      "derived": true,
+      "density": 4.49,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf03_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.85,
+       -0.219
+      ],
+      [
+       2,
+       "tak",
+       0.897,
+       -0.252
+      ],
+      [
+       5,
+       "tak",
+       0.064,
+       -0.05
+      ],
+      [
+       6,
+       "tak",
+       0.897,
+       -0.219
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 229.5,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.834,
+        -0.22
+       ],
+       [
+        2,
+        "dum",
+        0.815,
+        -0.191
+       ],
+       [
+        5,
+        "tak",
+        0.061,
+        -0.092
+       ],
+       [
+        6,
+        "tak",
+        0.952,
+        -0.245
+       ],
+       [
+        9,
+        "tak",
+        0.103,
+        -0.178
+       ],
+       [
+        10,
+        "dum",
+        0.812,
+        -0.181
+       ],
+       [
+        12,
+        "tak",
+        0.874,
+        -0.255
+       ],
+       [
+        14,
+        "tak",
+        0.445,
+        -0.218
+       ],
+       [
+        15,
+        "tak",
+        0.098,
+        -0.135
+       ]
+      ],
+      "count": 12,
+      "size": 1
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.85,
+        -0.223
+       ],
+       [
+        2,
+        "tak",
+        0.793,
+        -0.269
+       ],
+       [
+        5,
+        "tak",
+        0.05,
+        -0.074
+       ],
+       [
+        6,
+        "tak",
+        0.852,
+        -0.245
+       ],
+       [
+        9,
+        "tak",
+        0.147,
+        -0.194
+       ],
+       [
+        10,
+        "tak",
+        0.889,
+        -0.266
+       ],
+       [
+        12,
+        "tak",
+        0.764,
+        -0.249
+       ],
+       [
+        14,
+        "tak",
+        0.482,
+        -0.202
+       ],
+       [
+        15,
+        "tak",
+        0.128,
+        -0.118
+       ]
+      ],
+      "count": 9,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf04",
+   "name": "إيقاع حماسي 2",
+   "kit": "k_daf04",
+   "bpm": 130.4,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.06,
+   "energy": 0.82,
+   "character": "energetic",
+   "strokes": {
+    "dum": 2394,
+    "tak": 5225,
+    "clap": 486
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf04_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.7,
+        0.0
+       ],
+       [
+        0,
+        "tak",
+        0.541,
+        -0.141
+       ],
+       [
+        4,
+        "tak",
+        0.648,
+        -0.16
+       ],
+       [
+        8,
+        "tak",
+        0.655,
+        -0.154
+       ],
+       [
+        12,
+        "tak",
+        0.664,
+        -0.139
+       ]
+      ],
+      "count": 176,
+      "derived": true,
+      "density": 2.71,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf04_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "tak",
+        0.721,
+        -0.141
+       ],
+       [
+        1,
+        "tak",
+        0.231,
+        -0.07
+       ],
+       [
+        2,
+        "tak",
+        0.75,
+        -0.126
+       ],
+       [
+        4,
+        "tak",
+        0.864,
+        -0.16
+       ],
+       [
+        7,
+        "tak",
+        0.18,
+        -0.064
+       ],
+       [
+        8,
+        "tak",
+        0.873,
+        -0.154
+       ],
+       [
+        11,
+        "tak",
+        0.295,
+        -0.158
+       ],
+       [
+        12,
+        "tak",
+        0.885,
+        -0.139
+       ],
+       [
+        14,
+        "tak",
+        0.745,
+        -0.192
+       ]
+      ],
+      "count": 176,
+      "derived": false,
+      "density": 4.44,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf04_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "tak",
+        0.808,
+        -0.141
+       ],
+       [
+        1,
+        "tak",
+        0.231,
+        -0.07
+       ],
+       [
+        2,
+        "tak",
+        0.75,
+        -0.126
+       ],
+       [
+        4,
+        "tak",
+        0.864,
+        -0.16
+       ],
+       [
+        6,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        7,
+        "tak",
+        0.18,
+        -0.064
+       ],
+       [
+        8,
+        "tak",
+        0.873,
+        -0.154
+       ],
+       [
+        10,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        11,
+        "tak",
+        0.295,
+        -0.158
+       ],
+       [
+        12,
+        "tak",
+        0.885,
+        -0.139
+       ],
+       [
+        14,
+        "tak",
+        0.745,
+        -0.192
+       ]
+      ],
+      "count": 176,
+      "derived": true,
+      "density": 5.02,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf04_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "tak",
+       0.721,
+       -0.141
+      ],
+      [
+       1,
+       "tak",
+       0.231,
+       -0.07
+      ],
+      [
+       2,
+       "tak",
+       0.75,
+       -0.126
+      ],
+      [
+       4,
+       "tak",
+       0.864,
+       -0.16
+      ],
+      [
+       7,
+       "tak",
+       0.18,
+       -0.064
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 1814.2,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "tak",
+        0.735,
+        -0.177
+       ],
+       [
+        1,
+        "tak",
+        0.29,
+        -0.062
+       ],
+       [
+        2,
+        "tak",
+        0.847,
+        -0.114
+       ],
+       [
+        4,
+        "tak",
+        0.943,
+        -0.165
+       ],
+       [
+        7,
+        "tak",
+        0.18,
+        -0.064
+       ],
+       [
+        8,
+        "tak",
+        0.966,
+        -0.135
+       ],
+       [
+        11,
+        "tak",
+        0.32,
+        -0.155
+       ],
+       [
+        12,
+        "tak",
+        0.931,
+        -0.149
+       ],
+       [
+        14,
+        "tak",
+        0.791,
+        -0.18
+       ]
+      ],
+      "count": 31,
+      "size": 1
+     }
+    ],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "tak",
+        1.0,
+        -0.203
+       ],
+       [
+        2,
+        "tak",
+        0.161,
+        -0.045
+       ],
+       [
+        3,
+        "tak",
+        0.152,
+        -0.092
+       ],
+       [
+        4,
+        "tak",
+        0.797,
+        -0.184
+       ],
+       [
+        6,
+        "tak",
+        0.068,
+        -0.003
+       ],
+       [
+        7,
+        "tak",
+        0.317,
+        -0.193
+       ],
+       [
+        8,
+        "dum",
+        0.997,
+        -0.08
+       ],
+       [
+        9,
+        "dum",
+        0.228,
+        -0.05
+       ],
+       [
+        10,
+        "dum",
+        0.912,
+        -0.098
+       ],
+       [
+        12,
+        "tak",
+        0.784,
+        -0.168
+       ],
+       [
+        13,
+        "tak",
+        0.125,
+        -0.034
+       ],
+       [
+        14,
+        "tak",
+        0.895,
+        -0.126
+       ]
+      ],
+      "count": 5,
+      "size": 5
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "tak",
+        0.83,
+        -0.097
+       ],
+       [
+        2,
+        "tak",
+        1.0,
+        -0.085
+       ],
+       [
+        4,
+        "dum",
+        1.0,
+        -0.095
+       ],
+       [
+        8,
+        "tak",
+        1.0,
+        -0.074
+       ],
+       [
+        12,
+        "dum",
+        1.0,
+        -0.096
+       ],
+       [
+        14,
+        "tak",
+        0.921,
+        -0.149
+       ]
+      ],
+      "count": 3,
+      "size": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "daf05",
+   "name": "إيقاع حماسي 3",
+   "kit": "k_daf05",
+   "bpm": 139.5,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.27,
+   "energy": 0.94,
+   "character": "energetic",
+   "strokes": {
+    "dum": 637,
+    "tak": 409,
+    "clap": 386
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf05_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.633,
+        -0.096
+       ],
+       [
+        2,
+        "tak",
+        0.716,
+        -0.261
+       ],
+       [
+        12,
+        "dum",
+        0.626,
+        -0.157
+       ],
+       [
+        15,
+        "dum",
+        0.676,
+        -0.077
+       ]
+      ],
+      "count": 17,
+      "derived": true,
+      "density": 2.51,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf05_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.844,
+        -0.096
+       ],
+       [
+        2,
+        "tak",
+        0.954,
+        -0.261
+       ],
+       [
+        6,
+        "clap",
+        0.692,
+        -0.322
+       ],
+       [
+        9,
+        "tak",
+        0.149,
+        -0.177
+       ],
+       [
+        10,
+        "clap",
+        0.846,
+        -0.223
+       ],
+       [
+        12,
+        "dum",
+        0.835,
+        -0.157
+       ],
+       [
+        14,
+        "clap",
+        0.753,
+        -0.229
+       ],
+       [
+        15,
+        "dum",
+        0.901,
+        -0.077
+       ]
+      ],
+      "count": 17,
+      "derived": false,
+      "density": 4.84,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf05_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.945,
+        -0.096
+       ],
+       [
+        2,
+        "tak",
+        0.954,
+        -0.261
+       ],
+       [
+        6,
+        "clap",
+        0.692,
+        -0.322
+       ],
+       [
+        9,
+        "tak",
+        0.149,
+        -0.177
+       ],
+       [
+        10,
+        "clap",
+        0.846,
+        -0.223
+       ],
+       [
+        12,
+        "dum",
+        0.835,
+        -0.157
+       ],
+       [
+        14,
+        "clap",
+        0.753,
+        -0.229
+       ],
+       [
+        15,
+        "dum",
+        0.901,
+        -0.077
+       ]
+      ],
+      "count": 17,
+      "derived": true,
+      "density": 4.94,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf05_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.844,
+       -0.096
+      ],
+      [
+       2,
+       "tak",
+       0.954,
+       -0.261
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 279.0,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.888,
+        -0.146
+       ],
+       [
+        2,
+        "tak",
+        0.961,
+        -0.268
+       ],
+       [
+        6,
+        "tak",
+        0.764,
+        -0.212
+       ],
+       [
+        9,
+        "tak",
+        0.103,
+        -0.181
+       ],
+       [
+        12,
+        "dum",
+        0.804,
+        -0.183
+       ]
+      ],
+      "count": 4,
+      "size": 2
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf06",
+   "name": "إيقاع متوسط 1",
+   "kit": "k_daf06",
+   "bpm": 83.9,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.001,
+   "energy": 0.48,
+   "character": "medium",
+   "strokes": {
+    "dum": 591,
+    "tak": 977,
+    "clap": 1
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf06_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.874,
+        -0.137
+       ],
+       [
+        3,
+        "dum",
+        0.12,
+        -0.023
+       ],
+       [
+        4,
+        "dum",
+        0.118,
+        0.008
+       ],
+       [
+        8,
+        "dum",
+        0.958,
+        -0.128
+       ],
+       [
+        9,
+        "tak",
+        0.92,
+        -0.098
+       ],
+       [
+        10,
+        "tak",
+        0.759,
+        -0.143
+       ],
+       [
+        11,
+        "tak",
+        0.901,
+        -0.135
+       ],
+       [
+        12,
+        "dum",
+        0.974,
+        -0.134
+       ],
+       [
+        13,
+        "dum",
+        0.324,
+        -0.123
+       ],
+       [
+        14,
+        "tak",
+        1.0,
+        -0.166
+       ],
+       [
+        15,
+        "tak",
+        0.369,
+        -0.124
+       ]
+      ],
+      "count": 7,
+      "derived": false,
+      "density": 6.53,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf06_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.953,
+        -0.123
+       ],
+       [
+        1,
+        "tak",
+        0.951,
+        -0.102
+       ],
+       [
+        2,
+        "tak",
+        0.928,
+        -0.152
+       ],
+       [
+        3,
+        "tak",
+        0.942,
+        -0.123
+       ],
+       [
+        4,
+        "dum",
+        0.962,
+        -0.145
+       ],
+       [
+        5,
+        "dum",
+        0.442,
+        -0.083
+       ],
+       [
+        6,
+        "tak",
+        0.966,
+        -0.162
+       ],
+       [
+        7,
+        "tak",
+        0.368,
+        -0.098
+       ],
+       [
+        8,
+        "dum",
+        0.954,
+        -0.123
+       ],
+       [
+        9,
+        "tak",
+        0.944,
+        -0.094
+       ],
+       [
+        10,
+        "tak",
+        0.785,
+        -0.165
+       ],
+       [
+        11,
+        "tak",
+        0.921,
+        -0.113
+       ],
+       [
+        12,
+        "dum",
+        0.963,
+        -0.139
+       ],
+       [
+        13,
+        "dum",
+        0.356,
+        -0.069
+       ],
+       [
+        14,
+        "tak",
+        0.944,
+        -0.171
+       ],
+       [
+        15,
+        "tak",
+        0.348,
+        -0.11
+       ]
+      ],
+      "count": 66,
+      "derived": false,
+      "density": 11.11,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf06_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        1.0,
+        -0.123
+       ],
+       [
+        1,
+        "tak",
+        0.951,
+        -0.102
+       ],
+       [
+        2,
+        "tak",
+        0.928,
+        -0.152
+       ],
+       [
+        3,
+        "tak",
+        0.942,
+        -0.123
+       ],
+       [
+        4,
+        "dum",
+        0.962,
+        -0.145
+       ],
+       [
+        5,
+        "dum",
+        0.442,
+        -0.083
+       ],
+       [
+        6,
+        "tak",
+        0.966,
+        -0.162
+       ],
+       [
+        7,
+        "tak",
+        0.368,
+        -0.098
+       ],
+       [
+        8,
+        "dum",
+        0.954,
+        -0.123
+       ],
+       [
+        9,
+        "tak",
+        0.944,
+        -0.094
+       ],
+       [
+        10,
+        "tak",
+        0.785,
+        -0.165
+       ],
+       [
+        11,
+        "tak",
+        0.921,
+        -0.113
+       ],
+       [
+        12,
+        "dum",
+        0.963,
+        -0.139
+       ],
+       [
+        13,
+        "dum",
+        0.356,
+        -0.069
+       ],
+       [
+        14,
+        "tak",
+        0.944,
+        -0.171
+       ],
+       [
+        15,
+        "tak",
+        0.348,
+        -0.11
+       ]
+      ],
+      "count": 66,
+      "derived": true,
+      "density": 11.15,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf06_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.953,
+       -0.123
+      ],
+      [
+       1,
+       "tak",
+       0.951,
+       -0.102
+      ],
+      [
+       2,
+       "tak",
+       0.928,
+       -0.152
+      ],
+      [
+       3,
+       "tak",
+       0.942,
+       -0.123
+      ],
+      [
+       4,
+       "dum",
+       0.962,
+       -0.145
+      ],
+      [
+       5,
+       "dum",
+       0.442,
+       -0.083
+      ],
+      [
+       6,
+       "tak",
+       0.966,
+       -0.162
+      ],
+      [
+       7,
+       "tak",
+       0.368,
+       -0.098
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 291.2,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.927,
+        -0.128
+       ],
+       [
+        1,
+        "tak",
+        0.915,
+        -0.093
+       ],
+       [
+        2,
+        "tak",
+        0.888,
+        -0.191
+       ],
+       [
+        3,
+        "tak",
+        0.968,
+        -0.146
+       ],
+       [
+        4,
+        "dum",
+        0.96,
+        -0.192
+       ],
+       [
+        5,
+        "dum",
+        0.422,
+        -0.103
+       ],
+       [
+        6,
+        "tak",
+        0.948,
+        -0.157
+       ],
+       [
+        7,
+        "tak",
+        0.4,
+        -0.095
+       ],
+       [
+        8,
+        "dum",
+        0.925,
+        -0.103
+       ],
+       [
+        9,
+        "tak",
+        0.911,
+        -0.145
+       ],
+       [
+        10,
+        "tak",
+        0.746,
+        -0.146
+       ],
+       [
+        11,
+        "tak",
+        0.826,
+        -0.101
+       ],
+       [
+        12,
+        "dum",
+        0.97,
+        -0.165
+       ],
+       [
+        13,
+        "dum",
+        0.235,
+        -0.037
+       ],
+       [
+        14,
+        "tak",
+        0.881,
+        -0.167
+       ],
+       [
+        15,
+        "tak",
+        0.327,
+        -0.164
+       ]
+      ],
+      "count": 4,
+      "size": 1
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.917,
+        -0.12
+       ],
+       [
+        1,
+        "tak",
+        0.972,
+        -0.127
+       ],
+       [
+        2,
+        "tak",
+        0.941,
+        -0.167
+       ],
+       [
+        3,
+        "tak",
+        0.945,
+        -0.131
+       ],
+       [
+        4,
+        "dum",
+        0.964,
+        -0.138
+       ],
+       [
+        5,
+        "dum",
+        0.336,
+        -0.05
+       ],
+       [
+        6,
+        "tak",
+        0.95,
+        -0.169
+       ],
+       [
+        7,
+        "tak",
+        0.352,
+        -0.082
+       ],
+       [
+        8,
+        "dum",
+        0.925,
+        -0.147
+       ],
+       [
+        9,
+        "tak",
+        0.952,
+        -0.082
+       ],
+       [
+        10,
+        "tak",
+        0.8,
+        -0.179
+       ],
+       [
+        11,
+        "tak",
+        0.926,
+        -0.132
+       ],
+       [
+        12,
+        "tak",
+        0.955,
+        -0.208
+       ],
+       [
+        13,
+        "dum",
+        0.361,
+        -0.057
+       ],
+       [
+        14,
+        "tak",
+        0.914,
+        -0.155
+       ],
+       [
+        15,
+        "tak",
+        0.33,
+        -0.091
+       ]
+      ],
+      "count": 4,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf07",
+   "name": "إيقاع حماسي 4",
+   "kit": "k_daf07",
+   "bpm": 139.5,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.032,
+   "energy": 0.84,
+   "character": "energetic",
+   "strokes": {
+    "dum": 462,
+    "tak": 544,
+    "clap": 33
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf07_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.682,
+        -0.233
+       ],
+       [
+        2,
+        "tak",
+        0.667,
+        -0.193
+       ],
+       [
+        4,
+        "tak",
+        0.493,
+        -0.213
+       ],
+       [
+        6,
+        "dum",
+        0.603,
+        -0.17
+       ],
+       [
+        8,
+        "dum",
+        0.647,
+        -0.254
+       ],
+       [
+        12,
+        "tak",
+        0.665,
+        -0.275
+       ]
+      ],
+      "count": 90,
+      "derived": true,
+      "density": 3.39,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf07_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.909,
+        -0.233
+       ],
+       [
+        2,
+        "tak",
+        0.889,
+        -0.193
+       ],
+       [
+        4,
+        "tak",
+        0.657,
+        -0.213
+       ],
+       [
+        6,
+        "dum",
+        0.804,
+        -0.17
+       ],
+       [
+        8,
+        "dum",
+        0.863,
+        -0.254
+       ],
+       [
+        12,
+        "tak",
+        0.887,
+        -0.275
+       ],
+       [
+        15,
+        "tak",
+        0.386,
+        -0.159
+       ]
+      ],
+      "count": 90,
+      "derived": false,
+      "density": 4.83,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf07_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.897,
+        -0.242
+       ],
+       [
+        2,
+        "tak",
+        0.957,
+        -0.124
+       ],
+       [
+        4,
+        "clap",
+        0.956,
+        -0.193
+       ],
+       [
+        5,
+        "tak",
+        0.763,
+        -0.032
+       ],
+       [
+        6,
+        "dum",
+        0.853,
+        -0.092
+       ],
+       [
+        8,
+        "dum",
+        0.84,
+        -0.098
+       ],
+       [
+        10,
+        "dum",
+        0.395,
+        -0.072
+       ],
+       [
+        12,
+        "tak",
+        1.0,
+        -0.309
+       ],
+       [
+        15,
+        "tak",
+        0.569,
+        -0.129
+       ]
+      ],
+      "count": 3,
+      "derived": false,
+      "density": 6.19,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf07_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.909,
+       -0.233
+      ],
+      [
+       2,
+       "tak",
+       0.889,
+       -0.193
+      ],
+      [
+       4,
+       "tak",
+       0.657,
+       -0.213
+      ],
+      [
+       6,
+       "dum",
+       0.804,
+       -0.17
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 279.0,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.885,
+        -0.242
+       ],
+       [
+        2,
+        "tak",
+        0.86,
+        -0.173
+       ],
+       [
+        4,
+        "tak",
+        0.58,
+        -0.28
+       ],
+       [
+        6,
+        "dum",
+        0.803,
+        -0.232
+       ],
+       [
+        8,
+        "dum",
+        0.825,
+        -0.273
+       ],
+       [
+        12,
+        "tak",
+        0.871,
+        -0.274
+       ]
+      ],
+      "count": 24,
+      "size": 1
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.93,
+        -0.2
+       ],
+       [
+        2,
+        "tak",
+        0.893,
+        -0.192
+       ],
+       [
+        4,
+        "tak",
+        0.607,
+        -0.148
+       ],
+       [
+        6,
+        "dum",
+        0.795,
+        -0.133
+       ],
+       [
+        8,
+        "dum",
+        0.891,
+        -0.247
+       ],
+       [
+        10,
+        "dum",
+        0.412,
+        -0.118
+       ],
+       [
+        12,
+        "tak",
+        0.938,
+        -0.251
+       ],
+       [
+        15,
+        "tak",
+        0.48,
+        -0.139
+       ]
+      ],
+      "count": 15,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf08",
+   "name": "إيقاع حماسي 5",
+   "kit": "k_daf08",
+   "bpm": 139.5,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.196,
+   "energy": 0.91,
+   "character": "energetic",
+   "strokes": {
+    "dum": 558,
+    "tak": 420,
+    "clap": 239
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf08_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.829,
+        -0.209
+       ],
+       [
+        2,
+        "dum",
+        0.935,
+        -0.221
+       ],
+       [
+        5,
+        "dum",
+        0.156,
+        -0.204
+       ],
+       [
+        6,
+        "tak",
+        0.911,
+        -0.261
+       ],
+       [
+        10,
+        "clap",
+        0.681,
+        -0.206
+       ],
+       [
+        12,
+        "dum",
+        0.851,
+        -0.19
+       ]
+      ],
+      "count": 66,
+      "derived": false,
+      "density": 3.91,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf08_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.828,
+        -0.242
+       ],
+       [
+        2,
+        "dum",
+        0.932,
+        -0.187
+       ],
+       [
+        5,
+        "dum",
+        0.156,
+        -0.218
+       ],
+       [
+        6,
+        "tak",
+        0.926,
+        -0.279
+       ],
+       [
+        9,
+        "tak",
+        0.859,
+        -0.223
+       ],
+       [
+        10,
+        "clap",
+        0.753,
+        -0.125
+       ],
+       [
+        12,
+        "tak",
+        0.879,
+        -0.234
+       ],
+       [
+        14,
+        "dum",
+        0.863,
+        -0.229
+       ]
+      ],
+      "count": 41,
+      "derived": false,
+      "density": 5.36,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf08_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.927,
+        -0.242
+       ],
+       [
+        2,
+        "dum",
+        0.932,
+        -0.187
+       ],
+       [
+        5,
+        "dum",
+        0.156,
+        -0.218
+       ],
+       [
+        6,
+        "tak",
+        0.926,
+        -0.279
+       ],
+       [
+        9,
+        "tak",
+        0.859,
+        -0.223
+       ],
+       [
+        10,
+        "clap",
+        0.753,
+        -0.125
+       ],
+       [
+        12,
+        "tak",
+        0.879,
+        -0.234
+       ],
+       [
+        14,
+        "dum",
+        0.863,
+        -0.229
+       ]
+      ],
+      "count": 41,
+      "derived": true,
+      "density": 5.46,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf08_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.828,
+       -0.242
+      ],
+      [
+       2,
+       "dum",
+       0.932,
+       -0.187
+      ],
+      [
+       5,
+       "dum",
+       0.156,
+       -0.218
+      ],
+      [
+       6,
+       "tak",
+       0.926,
+       -0.279
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 256.4,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.82,
+        -0.226
+       ],
+       [
+        2,
+        "dum",
+        0.942,
+        -0.176
+       ],
+       [
+        5,
+        "dum",
+        0.173,
+        -0.192
+       ],
+       [
+        6,
+        "tak",
+        0.909,
+        -0.294
+       ],
+       [
+        12,
+        "dum",
+        0.851,
+        -0.181
+       ],
+       [
+        14,
+        "dum",
+        0.489,
+        -0.264
+       ]
+      ],
+      "count": 14,
+      "size": 2
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.783,
+        -0.261
+       ],
+       [
+        2,
+        "dum",
+        0.903,
+        -0.194
+       ],
+       [
+        5,
+        "dum",
+        0.151,
+        -0.276
+       ],
+       [
+        6,
+        "tak",
+        0.97,
+        -0.226
+       ],
+       [
+        7,
+        "tak",
+        0.906,
+        -0.118
+       ],
+       [
+        9,
+        "tak",
+        0.83,
+        -0.22
+       ],
+       [
+        12,
+        "tak",
+        0.883,
+        -0.214
+       ]
+      ],
+      "count": 5,
+      "size": 2
+     }
+    ],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.848,
+        -0.278
+       ],
+       [
+        2,
+        "dum",
+        0.911,
+        -0.164
+       ],
+       [
+        5,
+        "dum",
+        0.156,
+        -0.279
+       ],
+       [
+        6,
+        "tak",
+        0.912,
+        -0.335
+       ],
+       [
+        7,
+        "tak",
+        0.923,
+        -0.172
+       ],
+       [
+        9,
+        "tak",
+        0.934,
+        -0.202
+       ],
+       [
+        12,
+        "dum",
+        0.879,
+        -0.231
+       ]
+      ],
+      "count": 7,
+      "size": 3
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.837,
+        -0.232
+       ],
+       [
+        2,
+        "dum",
+        0.909,
+        -0.234
+       ],
+       [
+        5,
+        "dum",
+        0.156,
+        -0.197
+       ],
+       [
+        6,
+        "tak",
+        0.952,
+        -0.36
+       ],
+       [
+        7,
+        "tak",
+        0.895,
+        -0.172
+       ],
+       [
+        9,
+        "tak",
+        0.895,
+        -0.282
+       ],
+       [
+        12,
+        "dum",
+        0.805,
+        -0.258
+       ],
+       [
+        14,
+        "tak",
+        0.678,
+        -0.176
+       ]
+      ],
+      "count": 5,
+      "size": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "daf09",
+   "name": "إيقاع متوسط 6",
+   "kit": "k_daf09",
+   "bpm": 108.1,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.207,
+   "energy": 0.59,
+   "character": "medium",
+   "strokes": {
+    "dum": 572,
+    "tak": 648,
+    "clap": 318
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf09_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.689,
+        -0.109
+       ],
+       [
+        2,
+        "dum",
+        0.085,
+        0.041
+       ],
+       [
+        3,
+        "tak",
+        0.673,
+        -0.206
+       ],
+       [
+        6,
+        "tak",
+        0.622,
+        -0.138
+       ],
+       [
+        8,
+        "dum",
+        0.587,
+        -0.129
+       ],
+       [
+        10,
+        "dum",
+        0.061,
+        0.056
+       ],
+       [
+        11,
+        "tak",
+        0.704,
+        -0.116
+       ],
+       [
+        14,
+        "tak",
+        0.668,
+        -0.181
+       ]
+      ],
+      "count": 159,
+      "derived": true,
+      "density": 3.56,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf09_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.918,
+        -0.109
+       ],
+       [
+        2,
+        "dum",
+        0.113,
+        0.041
+       ],
+       [
+        3,
+        "tak",
+        0.898,
+        -0.206
+       ],
+       [
+        4,
+        "clap",
+        0.812,
+        -0.152
+       ],
+       [
+        6,
+        "tak",
+        0.83,
+        -0.138
+       ],
+       [
+        8,
+        "dum",
+        0.783,
+        -0.129
+       ],
+       [
+        10,
+        "dum",
+        0.081,
+        0.056
+       ],
+       [
+        11,
+        "tak",
+        0.938,
+        -0.116
+       ],
+       [
+        12,
+        "clap",
+        0.909,
+        -0.101
+       ],
+       [
+        14,
+        "tak",
+        0.891,
+        -0.181
+       ]
+      ],
+      "count": 159,
+      "derived": false,
+      "density": 5.77,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf09_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        1.0,
+        -0.109
+       ],
+       [
+        2,
+        "dum",
+        0.113,
+        0.041
+       ],
+       [
+        3,
+        "tak",
+        0.898,
+        -0.206
+       ],
+       [
+        4,
+        "clap",
+        0.812,
+        -0.152
+       ],
+       [
+        6,
+        "tak",
+        0.83,
+        -0.138
+       ],
+       [
+        8,
+        "dum",
+        0.783,
+        -0.129
+       ],
+       [
+        10,
+        "dum",
+        0.081,
+        0.056
+       ],
+       [
+        11,
+        "tak",
+        0.938,
+        -0.116
+       ],
+       [
+        12,
+        "clap",
+        0.909,
+        -0.101
+       ],
+       [
+        14,
+        "tak",
+        0.891,
+        -0.181
+       ]
+      ],
+      "count": 159,
+      "derived": true,
+      "density": 5.86,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf09_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.918,
+       -0.109
+      ],
+      [
+       2,
+       "dum",
+       0.113,
+       0.041
+      ],
+      [
+       3,
+       "tak",
+       0.898,
+       -0.206
+      ],
+      [
+       6,
+       "tak",
+       0.83,
+       -0.138
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 389.9,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.905,
+        -0.092
+       ],
+       [
+        2,
+        "dum",
+        0.114,
+        0.022
+       ],
+       [
+        3,
+        "tak",
+        0.891,
+        -0.229
+       ],
+       [
+        6,
+        "tak",
+        0.826,
+        -0.169
+       ],
+       [
+        8,
+        "tak",
+        0.595,
+        -0.202
+       ],
+       [
+        10,
+        "dum",
+        0.078,
+        0.051
+       ],
+       [
+        11,
+        "tak",
+        0.926,
+        -0.095
+       ],
+       [
+        14,
+        "tak",
+        0.903,
+        -0.15
+       ]
+      ],
+      "count": 11,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf10",
+   "name": "إيقاع هادي 1",
+   "kit": "k_daf10",
+   "bpm": 87.0,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.0,
+   "energy": 0.33,
+   "character": "calm",
+   "strokes": {
+    "dum": 299,
+    "tak": 370,
+    "clap": 0
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf10_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.695,
+        -0.113
+       ],
+       [
+        4,
+        "dum",
+        0.701,
+        -0.053
+       ],
+       [
+        8,
+        "dum",
+        0.689,
+        -0.109
+       ],
+       [
+        12,
+        "dum",
+        0.694,
+        -0.069
+       ]
+      ],
+      "count": 33,
+      "derived": true,
+      "density": 2.78,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf10_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.927,
+        -0.113
+       ],
+       [
+        3,
+        "tak",
+        0.737,
+        -0.114
+       ],
+       [
+        4,
+        "dum",
+        0.934,
+        -0.053
+       ],
+       [
+        6,
+        "tak",
+        0.716,
+        -0.132
+       ],
+       [
+        8,
+        "dum",
+        0.918,
+        -0.109
+       ],
+       [
+        11,
+        "tak",
+        0.756,
+        -0.13
+       ],
+       [
+        12,
+        "dum",
+        0.925,
+        -0.069
+       ],
+       [
+        14,
+        "tak",
+        0.743,
+        -0.142
+       ]
+      ],
+      "count": 33,
+      "derived": false,
+      "density": 6.07,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf10_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        1.0,
+        -0.113
+       ],
+       [
+        2,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        3,
+        "tak",
+        0.737,
+        -0.114
+       ],
+       [
+        4,
+        "dum",
+        0.934,
+        -0.053
+       ],
+       [
+        6,
+        "tak",
+        0.716,
+        -0.132
+       ],
+       [
+        8,
+        "dum",
+        0.918,
+        -0.109
+       ],
+       [
+        10,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        11,
+        "tak",
+        0.756,
+        -0.13
+       ],
+       [
+        12,
+        "dum",
+        0.925,
+        -0.069
+       ],
+       [
+        14,
+        "tak",
+        0.743,
+        -0.142
+       ]
+      ],
+      "count": 33,
+      "derived": true,
+      "density": 6.65,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf10_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.927,
+       -0.113
+      ],
+      [
+       3,
+       "tak",
+       0.737,
+       -0.114
+      ],
+      [
+       4,
+       "dum",
+       0.934,
+       -0.053
+      ],
+      [
+       6,
+       "tak",
+       0.716,
+       -0.132
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 247.8,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.942,
+        -0.127
+       ],
+       [
+        3,
+        "tak",
+        0.75,
+        -0.12
+       ],
+       [
+        4,
+        "dum",
+        0.946,
+        -0.081
+       ],
+       [
+        6,
+        "tak",
+        0.762,
+        -0.126
+       ],
+       [
+        8,
+        "dum",
+        0.93,
+        -0.11
+       ],
+       [
+        9,
+        "tak",
+        0.532,
+        -0.085
+       ],
+       [
+        11,
+        "tak",
+        0.774,
+        -0.067
+       ],
+       [
+        12,
+        "dum",
+        0.92,
+        -0.065
+       ],
+       [
+        14,
+        "tak",
+        0.815,
+        -0.117
+       ]
+      ],
+      "count": 8,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf11",
+   "name": "إيقاع متوسط 7",
+   "kit": "k_daf11",
+   "bpm": 110.1,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.315,
+   "energy": 0.57,
+   "character": "medium",
+   "strokes": {
+    "dum": 499,
+    "tak": 268,
+    "clap": 352
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf11_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.634,
+        -0.254
+       ],
+       [
+        6,
+        "dum",
+        0.682,
+        -0.196
+       ],
+       [
+        8,
+        "dum",
+        0.549,
+        -0.28
+       ]
+      ],
+      "count": 148,
+      "derived": true,
+      "density": 1.87,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf11_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.846,
+        -0.254
+       ],
+       [
+        2,
+        "tak",
+        0.785,
+        -0.223
+       ],
+       [
+        4,
+        "clap",
+        0.814,
+        -0.257
+       ],
+       [
+        6,
+        "dum",
+        0.909,
+        -0.196
+       ],
+       [
+        8,
+        "clap",
+        0.804,
+        -0.272
+       ],
+       [
+        8,
+        "dum",
+        0.732,
+        -0.28
+       ],
+       [
+        12,
+        "clap",
+        0.797,
+        -0.285
+       ]
+      ],
+      "count": 148,
+      "derived": false,
+      "density": 4.56,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf11_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.948,
+        -0.254
+       ],
+       [
+        2,
+        "tak",
+        0.785,
+        -0.223
+       ],
+       [
+        4,
+        "clap",
+        0.814,
+        -0.257
+       ],
+       [
+        6,
+        "dum",
+        0.909,
+        -0.196
+       ],
+       [
+        8,
+        "clap",
+        0.804,
+        -0.272
+       ],
+       [
+        8,
+        "dum",
+        0.732,
+        -0.28
+       ],
+       [
+        10,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        12,
+        "clap",
+        0.797,
+        -0.285
+       ],
+       [
+        14,
+        "tak",
+        0.32,
+        0.0
+       ]
+      ],
+      "count": 148,
+      "derived": true,
+      "density": 5.18,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf11_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.846,
+       -0.254
+      ],
+      [
+       2,
+       "tak",
+       0.785,
+       -0.223
+      ],
+      [
+       6,
+       "dum",
+       0.909,
+       -0.196
+      ],
+      [
+       8,
+       "dum",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 330.4,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.824,
+        -0.278
+       ],
+       [
+        2,
+        "dum",
+        0.45,
+        -0.299
+       ],
+       [
+        6,
+        "dum",
+        0.897,
+        -0.19
+       ],
+       [
+        8,
+        "dum",
+        0.746,
+        -0.248
+       ]
+      ],
+      "count": 32,
+      "size": 1
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.892,
+        -0.265
+       ],
+       [
+        2,
+        "tak",
+        0.967,
+        -0.194
+       ],
+       [
+        6,
+        "dum",
+        0.928,
+        -0.17
+       ],
+       [
+        8,
+        "dum",
+        0.74,
+        -0.297
+       ],
+       [
+        15,
+        "tak",
+        0.335,
+        -0.129
+       ]
+      ],
+      "count": 10,
+      "size": 1
+     }
+    ],
+    "turn": []
+   }
+  },
+  {
+   "id": "daf12",
+   "name": "إيقاع متوسط 4",
+   "kit": "k_daf12",
+   "bpm": 105.3,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": true,
+   "clap_ratio": 0.13,
+   "energy": 0.59,
+   "character": "medium",
+   "strokes": {
+    "dum": 578,
+    "tak": 286,
+    "clap": 129
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf12_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.658,
+        -0.123
+       ],
+       [
+        4,
+        "clap",
+        0.39,
+        -0.272
+       ],
+       [
+        4,
+        "tak",
+        0.434,
+        -0.025
+       ],
+       [
+        6,
+        "clap",
+        0.097,
+        -0.109
+       ],
+       [
+        7,
+        "tak",
+        0.452,
+        0.015
+       ],
+       [
+        10,
+        "dum",
+        0.567,
+        -0.166
+       ],
+       [
+        12,
+        "dum",
+        0.05,
+        -0.119
+       ]
+      ],
+      "count": 4,
+      "derived": false,
+      "density": 2.28,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf12_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.945,
+        -0.164
+       ],
+       [
+        2,
+        "dum",
+        0.196,
+        -0.076
+       ],
+       [
+        3,
+        "dum",
+        0.14,
+        -0.07
+       ],
+       [
+        4,
+        "tak",
+        0.911,
+        -0.194
+       ],
+       [
+        6,
+        "dum",
+        0.151,
+        -0.094
+       ],
+       [
+        7,
+        "tak",
+        0.798,
+        -0.194
+       ],
+       [
+        8,
+        "clap",
+        0.392,
+        -0.143
+       ],
+       [
+        10,
+        "dum",
+        0.866,
+        -0.146
+       ],
+       [
+        12,
+        "dum",
+        0.47,
+        -0.148
+       ],
+       [
+        14,
+        "dum",
+        0.906,
+        -0.111
+       ]
+      ],
+      "count": 27,
+      "derived": false,
+      "density": 5.28,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf12_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.921,
+        -0.184
+       ],
+       [
+        2,
+        "dum",
+        0.318,
+        -0.082
+       ],
+       [
+        3,
+        "dum",
+        0.303,
+        -0.042
+       ],
+       [
+        4,
+        "tak",
+        0.952,
+        -0.178
+       ],
+       [
+        5,
+        "dum",
+        0.205,
+        -0.072
+       ],
+       [
+        6,
+        "dum",
+        0.174,
+        -0.118
+       ],
+       [
+        7,
+        "tak",
+        0.805,
+        -0.113
+       ],
+       [
+        8,
+        "clap",
+        0.446,
+        -0.152
+       ],
+       [
+        10,
+        "dum",
+        0.91,
+        -0.139
+       ],
+       [
+        11,
+        "dum",
+        0.387,
+        -0.099
+       ],
+       [
+        12,
+        "dum",
+        0.534,
+        -0.183
+       ],
+       [
+        14,
+        "tak",
+        0.885,
+        -0.187
+       ]
+      ],
+      "count": 4,
+      "derived": false,
+      "density": 6.13,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf12_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.945,
+       -0.164
+      ],
+      [
+       2,
+       "dum",
+       0.196,
+       -0.076
+      ],
+      [
+       3,
+       "dum",
+       0.14,
+       -0.07
+      ],
+      [
+       4,
+       "tak",
+       0.911,
+       -0.194
+      ],
+      [
+       6,
+       "dum",
+       0.151,
+       -0.094
+      ],
+      [
+       7,
+       "tak",
+       0.798,
+       -0.194
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 228.1,
+   "variations": {
+    "answer": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.915,
+        -0.14
+       ],
+       [
+        2,
+        "dum",
+        0.172,
+        -0.057
+       ],
+       [
+        4,
+        "tak",
+        0.991,
+        -0.234
+       ],
+       [
+        6,
+        "dum",
+        0.181,
+        -0.114
+       ],
+       [
+        7,
+        "tak",
+        0.794,
+        -0.194
+       ],
+       [
+        10,
+        "dum",
+        0.895,
+        -0.169
+       ],
+       [
+        12,
+        "dum",
+        0.43,
+        -0.225
+       ],
+       [
+        13,
+        "dum",
+        0.595,
+        -0.16
+       ],
+       [
+        14,
+        "dum",
+        0.607,
+        -0.096
+       ]
+      ],
+      "count": 4,
+      "size": 1
+     }
+    ],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.944,
+        -0.154
+       ],
+       [
+        2,
+        "dum",
+        0.19,
+        -0.079
+       ],
+       [
+        3,
+        "dum",
+        0.18,
+        -0.022
+       ],
+       [
+        4,
+        "tak",
+        0.986,
+        -0.172
+       ],
+       [
+        5,
+        "tak",
+        0.131,
+        -0.025
+       ],
+       [
+        6,
+        "dum",
+        0.099,
+        -0.124
+       ],
+       [
+        7,
+        "tak",
+        0.82,
+        -0.129
+       ],
+       [
+        8,
+        "dum",
+        0.941,
+        -0.15
+       ],
+       [
+        10,
+        "dum",
+        0.867,
+        -0.073
+       ],
+       [
+        12,
+        "tak",
+        0.487,
+        -0.118
+       ],
+       [
+        14,
+        "dum",
+        0.839,
+        -0.141
+       ]
+      ],
+      "count": 2,
+      "size": 2
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.981,
+        -0.156
+       ],
+       [
+        2,
+        "dum",
+        0.216,
+        -0.106
+       ],
+       [
+        3,
+        "dum",
+        0.126,
+        -0.066
+       ],
+       [
+        4,
+        "tak",
+        0.952,
+        -0.192
+       ],
+       [
+        6,
+        "dum",
+        0.147,
+        -0.143
+       ],
+       [
+        7,
+        "tak",
+        0.817,
+        -0.048
+       ],
+       [
+        10,
+        "dum",
+        0.835,
+        -0.196
+       ],
+       [
+        12,
+        "tak",
+        0.491,
+        -0.221
+       ],
+       [
+        14,
+        "tak",
+        0.873,
+        -0.264
+       ]
+      ],
+      "count": 2,
+      "size": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "daf13",
+   "name": "إيقاع حماسي 1",
+   "kit": "k_daf13",
+   "bpm": 112.1,
+   "meter": 4,
+   "feel": "straight",
+   "steps": 16,
+   "has_claps": false,
+   "clap_ratio": 0.109,
+   "energy": 0.65,
+   "character": "energetic",
+   "strokes": {
+    "dum": 841,
+    "tak": 983,
+    "clap": 222
+   },
+   "patterns": {
+    "1": [
+     {
+      "id": "daf13_p2",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.619,
+        -0.107
+       ],
+       [
+        4,
+        "tak",
+        0.506,
+        -0.177
+       ],
+       [
+        10,
+        "dum",
+        0.594,
+        -0.158
+       ]
+      ],
+      "count": 28,
+      "derived": true,
+      "density": 1.62,
+      "loop": null
+     }
+    ],
+    "2": [
+     {
+      "id": "daf13_p1",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.826,
+        -0.107
+       ],
+       [
+        3,
+        "tak",
+        0.067,
+        -0.106
+       ],
+       [
+        4,
+        "tak",
+        0.675,
+        -0.177
+       ],
+       [
+        7,
+        "tak",
+        0.662,
+        -0.112
+       ],
+       [
+        8,
+        "tak",
+        0.304,
+        -0.106
+       ],
+       [
+        10,
+        "dum",
+        0.792,
+        -0.158
+       ],
+       [
+        12,
+        "tak",
+        0.368,
+        -0.213
+       ],
+       [
+        14,
+        "tak",
+        0.685,
+        -0.211
+       ]
+      ],
+      "count": 28,
+      "derived": false,
+      "density": 3.83,
+      "loop": null
+     }
+    ],
+    "3": [
+     {
+      "id": "daf13_p3",
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.925,
+        -0.107
+       ],
+       [
+        2,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        3,
+        "tak",
+        0.067,
+        -0.106
+       ],
+       [
+        4,
+        "tak",
+        0.675,
+        -0.177
+       ],
+       [
+        6,
+        "tak",
+        0.32,
+        0.0
+       ],
+       [
+        7,
+        "tak",
+        0.662,
+        -0.112
+       ],
+       [
+        8,
+        "tak",
+        0.304,
+        -0.106
+       ],
+       [
+        10,
+        "dum",
+        0.792,
+        -0.158
+       ],
+       [
+        12,
+        "tak",
+        0.368,
+        -0.213
+       ],
+       [
+        14,
+        "tak",
+        0.685,
+        -0.211
+       ]
+      ],
+      "count": 28,
+      "derived": true,
+      "density": 4.44,
+      "loop": null
+     }
+    ]
+   },
+   "fills": [
+    {
+     "id": "daf13_f1",
+     "steps": 16,
+     "hits": [
+      [
+       0,
+       "dum",
+       0.826,
+       -0.107
+      ],
+      [
+       3,
+       "tak",
+       0.067,
+       -0.106
+      ],
+      [
+       4,
+       "tak",
+       0.675,
+       -0.177
+      ],
+      [
+       7,
+       "tak",
+       0.662,
+       -0.112
+      ],
+      [
+       8,
+       "tak",
+       0.6,
+       0.0
+      ],
+      [
+       10,
+       "tak",
+       0.67,
+       0.0
+      ],
+      [
+       12,
+       "tak",
+       0.74,
+       0.0
+      ],
+      [
+       13,
+       "tak",
+       0.81,
+       0.0
+      ],
+      [
+       14,
+       "tak",
+       0.88,
+       0.0
+      ],
+      [
+       15,
+       "tak",
+       0.95,
+       0.0
+      ]
+     ],
+     "count": 0
+    }
+   ],
+   "builtin": false,
+   "coherent": true,
+   "duration": 475.3,
+   "variations": {
+    "answer": [],
+    "turn": [
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.804,
+        -0.118
+       ],
+       [
+        3,
+        "tak",
+        0.052,
+        -0.003
+       ],
+       [
+        4,
+        "tak",
+        0.696,
+        -0.222
+       ],
+       [
+        7,
+        "tak",
+        0.635,
+        -0.17
+       ],
+       [
+        8,
+        "dum",
+        0.811,
+        -0.133
+       ],
+       [
+        12,
+        "dum",
+        0.853,
+        -0.193
+       ],
+       [
+        15,
+        "dum",
+        0.05,
+        -0.026
+       ],
+       [
+        15,
+        "tak",
+        0.05,
+        -0.22
+       ]
+      ],
+      "count": 4,
+      "size": 4
+     },
+     {
+      "steps": 16,
+      "hits": [
+       [
+        0,
+        "dum",
+        0.861,
+        -0.179
+       ],
+       [
+        4,
+        "tak",
+        0.745,
+        -0.223
+       ],
+       [
+        7,
+        "dum",
+        0.87,
+        -0.107
+       ],
+       [
+        8,
+        "dum",
+        0.782,
+        -0.118
+       ],
+       [
+        10,
+        "dum",
+        0.782,
+        -0.12
+       ],
+       [
+        12,
+        "tak",
+        0.465,
+        -0.205
+       ],
+       [
+        13,
+        "tak",
+        0.071,
+        0.01
+       ],
+       [
+        14,
+        "dum",
+        0.79,
+        -0.205
+       ]
+      ],
+      "count": 3,
+      "size": 3
+     }
+    ]
+   }
+  }
+ ]
+}

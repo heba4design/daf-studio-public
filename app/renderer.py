@@ -1,0 +1,331 @@
+"""Turns a plan into audio: output timeline, daf + clap tracks, cleaned vocals, final mix."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pyloudnorm as pyln
+import scipy.ndimage as ndi
+from pedalboard import HighpassFilter, Pedalboard
+
+from . import arranger, config, groove, kits, library
+
+SR = config.SR
+LEVEL_GAIN = {1: 0.72, 2: 0.86, 3: 1.0}  # a steady daf: calm is sparser, not much quieter
+TAIL_SECONDS = 2.5
+DEFAULT_BALANCE = {"daf": -2.5, "claps": -7.5}  # LU relative to the vocals
+
+
+# ----------------------------------------------------------------------------- timeline
+def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
+    bars = an["bars"]
+    meter = an["meter"]
+    kept = [pb for pb in plan["bars"] if pb["keep"]]
+    tl: list[dict] = []
+    cur = 0.0
+    # the added daf intro goes right before the song (after a clip opening the user chose to keep)
+    song0 = next((k for k, pb in enumerate(kept) if pb.get("role") != "edge"), None)
+    for k_pb, pb in enumerate(kept):
+        if k_pb == song0 and plan.get("intro_bars"):
+            first = bars[pb["i"]]
+            L = first["t1"] - first["t0"]
+            lv = plan.get("intro_level") or pb["level"] or 2
+            roll = pb["level"] > 0  # no roll when the song opens without daf (a mawwal)
+            for k in range(plan["intro_bars"]):
+                tl.append({"src": None, "src_t0": None, "src_t1": None, "t0": cur, "L": L,
+                           "beats_rel": list(np.linspace(0, L, meter + 1)[:-1]), "level": lv, "claps": False,
+                           "fill": roll and k == plan["intro_bars"] - 1, "role": "intro", "section": "added",
+                           "variant": 0, "ppos": k, "busy": False})
+                cur += L
+        b = bars[pb["i"]]
+        L = b["t1"] - b["t0"]
+        tl.append({"src": pb["i"], "src_t0": b["t0"], "src_t1": b["t1"], "t0": cur, "L": L,
+                   "beats_rel": [x - b["t0"] for x in b["beats"]], "level": pb["level"], "claps": pb["claps"],
+                   "fill": pb["fill"], "role": pb["role"], "section": pb["section"],
+                   "variant": pb.get("variant", 0), "ppos": pb.get("ppos", 0), "busy": pb.get("busy", False)})
+        cur += L
+    # the last bar may run past the end of the song: stop the timeline shortly after the audio ends
+    return tl, cur
+
+
+def source_to_output_map(tl: list[dict]) -> list[list[float]]:
+    """[[src_t0, src_t1, out_t0], ...] contiguous runs (for video cutting and the UI)."""
+    runs: list[list[float]] = []
+    for bar in tl:
+        if bar["src"] is None:
+            continue
+        if runs and abs(runs[-1][1] - bar["src_t0"]) < 1e-6:
+            runs[-1][1] = bar["src_t1"]
+        else:
+            runs.append([bar["src_t0"], bar["src_t1"], bar["t0"]])
+    return runs
+
+
+# ----------------------------------------------------------------------------- vocals
+def gate_envelope(an: dict, n: int) -> np.ndarray:
+    """1 where someone sings, 0 in long pauses (removes leftover music in the silences)."""
+    segs = an.get("vocal_segments") or []
+    g = np.zeros(n, np.float32)
+    if not segs:
+        return np.ones(n, np.float32)
+    for a, b in segs:
+        g[int(max(0.0, a - 0.08) * SR): int(min(n / SR, b + 0.4) * SR)] = 1.0
+    # never gate short pauses
+    on = g > 0.5
+    d = np.diff(np.concatenate([[1], on.astype(np.int8), [1]]))
+    starts, ends = np.flatnonzero(d == -1), np.flatnonzero(d == 1)
+    for a, b in zip(starts, ends):
+        if (b - a) < 0.8 * SR:
+            g[a:b] = 1.0
+    return ndi.uniform_filter1d(g, size=int(0.06 * SR)).astype(np.float32)
+
+
+def assemble_vocals(voc: np.ndarray, an: dict, tl: list[dict], n_out: int, gate: bool = True) -> np.ndarray:
+    v = voc * gate_envelope(an, voc.shape[1])[None, :] if gate else voc
+    out = np.zeros((2, n_out), np.float32)
+    runs = source_to_output_map(tl)
+    fade = int(0.012 * SR)
+    for idx, (a, b, o) in enumerate(runs):
+        sa, sb, oa = int(round(a * SR)), int(round(b * SR)), int(round(o * SR))
+        seg = np.zeros((2, sb - sa), np.float32)
+        lo, hi = max(sa, 0), min(sb, v.shape[1])
+        if hi > lo:
+            seg[:, lo - sa: hi - sa] = v[:, lo:hi]
+        if idx > 0 and seg.shape[1] > 2 * fade:
+            seg[:, :fade] *= np.linspace(0, 1, fade)
+        if idx < len(runs) - 1 and seg.shape[1] > 2 * fade:
+            seg[:, -fade:] *= np.linspace(1, 0, fade)
+        end = min(n_out, oa + seg.shape[1])
+        if end > oa:
+            out[:, oa:end] += seg[:, : end - oa]
+    return out
+
+
+# ----------------------------------------------------------------------------- percussion
+def _pan(y: np.ndarray, pan: float) -> np.ndarray:
+    if abs(pan) < 1e-3:
+        return y
+    l = math.cos((pan + 1) * math.pi / 4) * math.sqrt(2)
+    r = math.sin((pan + 1) * math.pi / 4) * math.sqrt(2)
+    return np.vstack([y[0] * l, y[1] * r])
+
+
+def _place(buf: np.ndarray, sample: np.ndarray, t: float, amp: float, pan: float = 0.0):
+    i0 = int(round(t * SR))
+    if i0 >= buf.shape[1] or amp <= 0:
+        return
+    y = _pan(sample, pan)
+    a = max(0, i0)
+    skip = a - i0
+    n = min(y.shape[1] - skip, buf.shape[1] - a)
+    if n > 0:
+        buf[:, a:a + n] += amp * y[:, skip:skip + n]
+
+
+def _hit_time(bar: dict, step: float, steps: int) -> float:
+    meter = len(bar["beats_rel"])
+    pos = step / (steps / 4) * (meter / 4)
+    k = int(math.floor(pos))
+    frac = pos - k
+    edges = list(bar["beats_rel"]) + [bar["L"]]
+    if k < 0:
+        return bar["t0"] + pos * (edges[1] - edges[0])
+    if k >= meter:
+        return bar["t0"] + bar["L"] + (pos - meter) * (edges[-1] - edges[-2])
+    return bar["t0"] + edges[k] + frac * (edges[k + 1] - edges[k])
+
+
+def bar_pattern(bar: dict, gset: dict) -> dict:
+    """The bar's pattern: the groove at the bar's level, or one of its answers / turns (a0, t1…)."""
+    lv = max(1, min(3, bar["level"]))
+    v = bar.get("variant") or 0
+    if isinstance(v, str) and len(v) == 2 and v[0] in "at" and v[1].isdigit():
+        lst = (gset.get("answer" if v[0] == "a" else "turn") or {}).get(lv) or []
+        if lst:
+            return lst[int(v[1]) % len(lst)]
+    return gset[lv]
+
+
+def bar_hits(bar: dict, gset: dict) -> tuple[list, int]:
+    """Hits for one output bar: the song's groove at the bar's level (+ variation, + roll, + claps)."""
+    lv = max(1, min(3, bar["level"]))
+    pat = bar_pattern(bar, gset)
+    steps = pat["steps"]
+    hits = [list(h) for h in pat["hits"] if h[1] != "clap"]
+    if bar["fill"]:
+        half = steps // 2
+        hits = [h for h in hits if h[0] < half] + [list(h) for h in gset["fill"]["hits"] if h[0] >= half]
+    if bar.get("busy"):
+        hits = [h for h in hits if h[2] >= 0.38 or h[1] == "dum"]
+    if bar["claps"]:
+        cv = {1: 0.7, 2: 0.85, 3: 1.0}[lv]
+        hits += [[st, "clap", round(v * cv, 3), o] for st, _, v, o in gset["claps"]]
+    return hits, steps
+
+
+def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray]:
+    fam = library.family(lib, plan["family"]) or lib["builtin"][0]
+    gset = arranger.groove_set(fam)
+    meta = library.kit_meta(lib, plan["kit"]) or library.kit_meta(lib, library.default_kit(lib) or "")
+    kit = kits.load_kit(meta, library.kit_meta(lib, library.clap_kit(lib) or ""))
+    rng = np.random.default_rng(seed)
+    daf = np.zeros((2, n_out), np.float32)
+    claps = np.zeros((2, n_out), np.float32)
+    tak_pan = 1.0
+    soul = (plan.get("settings") or {}).get("variation") != "steady"
+    # soul: the strokes of the kit that sound like its main one (the same daf, hit the same way),
+    # used in turn like a player's hands; steady: the same one or two strokes all song long
+    group = {cls: kits.close_strokes(kit[cls]) for cls in ("dum", "tak", "clap")}
+    used = {"dum": 0, "tak": 0, "clap": 0}
+
+    def choose(cls: str, vel: float, step: int, bar: dict) -> dict:
+        lst = kit[cls]
+        if not soul:
+            if len(lst) == 1 or vel >= 0.6:
+                return lst[0]
+            return lst[1] if step % 2 else lst[0]
+        grp = group[cls]
+        if len(grp) == 1 or (step == 0 and bar.get("ppos", 0) % 4 == 0):
+            return grp[0]  # the phrase's downbeat: the kit's main stroke
+        if vel < 0.6:
+            return grp[step % len(grp)]
+        used[cls] += 1
+        return grp[used[cls] % len(grp)]
+
+    def phrasing(bar: dict, step: int, steps: int, cls: str) -> float:
+        """How a player leans into the phrase, in volume only: the phrase's first downbeat a little
+        stronger, the half-phrase a touch, and a turn growing toward the next phrase."""
+        if not soul:
+            return 1.0
+        g = 1.0
+        if step == 0 and cls == "dum":
+            p = bar.get("ppos", 0)
+            g = 1.07 if p % 8 == 0 else (1.03 if p % 4 == 0 else 1.0)
+        v = bar.get("variant")
+        half = steps // 2
+        if isinstance(v, str) and v.startswith("t") and step >= half:
+            g *= 1.0 + 0.08 * (step - half) / half
+        return g
+
+    prev_lv = 0
+    for bar in tl:
+        lv = bar["level"]
+        if lv <= 0:
+            if prev_lv > 0:
+                # the daf stops here (mawwal / the original rests): close the phrase on the downbeat
+                _place(daf, kit["dum"][0]["y"], bar["t0"], 0.85 * LEVEL_GAIN.get(prev_lv, 0.86))
+                _place(daf, kit["tak"][0]["y"], bar["t0"] + 0.004, 0.55 * LEVEL_GAIN.get(prev_lv, 0.86))
+            prev_lv = lv
+            continue
+        prev_lv = lv
+        hits, steps = bar_hits(bar, gset)
+        lg = LEVEL_GAIN.get(lv, 0.86)
+        for step, cls, vel, off in hits:
+            if not kit[cls]:
+                continue  # no real recording of this stroke: it is left out, never made up
+            t = _hit_time(bar, step + off * 0.8, steps)
+            jitter = float(np.clip(rng.normal(0, 0.002), -0.005, 0.005))
+            if step == 0 and cls == "dum":
+                jitter *= 0.4
+            v = float(vel) * float(rng.uniform(0.97, 1.03)) * phrasing(bar, step, steps, cls)
+            s = choose(cls, v, step, bar)
+            amp = (v ** 1.3) * lg * (10 ** (s["gain"] * 0.5 / 20))
+            if cls == "clap":
+                s2 = kit["clap"][1 % len(kit["clap"])]
+                _place(claps, s["y"], t + jitter, amp * 0.85, pan=-0.25)
+                _place(claps, s2["y"], t + jitter + 0.011, amp * 0.55, pan=0.3)
+            elif cls == "tak":
+                tak_pan = -tak_pan
+                _place(daf, s["y"], t + jitter, amp, pan=0.1 * tak_pan)
+            else:
+                _place(daf, s["y"], t + jitter, amp)
+
+    # final hit (قفلة) right after the last kept bar, if the daf was still playing
+    if tl and tl[-1]["level"] > 0:
+        last = tl[-1]
+        t_end = last["t0"] + last["L"]
+        if t_end < n_out / SR:
+            _place(daf, kit["dum"][0]["y"], t_end, 1.0)
+            _place(daf, kit["tak"][0]["y"], t_end + 0.004, 0.7)
+            if kit["clap"] and (last["claps"] or any(b["claps"] for b in tl[-4:])):
+                _place(claps, kit["clap"][0]["y"], t_end, 0.9, pan=-0.2)
+                _place(claps, kit["clap"][-1]["y"], t_end + 0.012, 0.6, pan=0.25)
+    return daf, claps
+
+
+# ----------------------------------------------------------------------------- mixing
+_meter: dict[int, pyln.Meter] = {}
+
+
+def lufs(y: np.ndarray) -> float:
+    m = _meter.setdefault(SR, pyln.Meter(SR))
+    if y.shape[1] < SR // 2 or not np.any(y):
+        return -70.0
+    v = m.integrated_loudness(y.T.astype(np.float64))
+    return float(v) if np.isfinite(v) else -70.0
+
+
+def process_buses(voc: np.ndarray, daf: np.ndarray, claps: np.ndarray,
+                  balance: dict | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+    """Balance daf and claps against the vocals (stems at 0 dB = default mix).
+
+    The daf and the claps stay exactly as recorded: no reverb, no compression, no EQ, no
+    effect of any kind -- only their volume is set. The vocals only lose the sub-bass rumble
+    (below 70 Hz) that separation can leave behind from the removed music.
+    """
+    voc = Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])(voc, SR)
+    lv = lufs(voc)
+    ref = lv if lv > -60 else -20.0
+    info = {"vocals_lufs": round(lv, 1)}
+    for name, y in (("daf", daf), ("claps", claps)):
+        ly = lufs(y)
+        if ly > -60:
+            g = 10 ** ((ref + (balance or DEFAULT_BALANCE).get(name, DEFAULT_BALANCE[name]) - ly) / 20)
+            y *= g
+        info[f"{name}_lufs"] = round(ly, 1)
+    return voc.astype(np.float32), daf.astype(np.float32), claps.astype(np.float32), info
+
+
+def limit(x: np.ndarray, ceiling_db: float = -1.0, lookahead_ms: float = 3.0, release_ms: float = 90.0) -> np.ndarray:
+    """Transparent look-ahead peak limiter (no makeup gain, no colouring)."""
+    ceil = 10 ** (ceiling_db / 20)
+    peak = np.abs(x).max(axis=0)
+    if peak.max() <= ceil:
+        return x
+    r = 1.0 - np.minimum(1.0, ceil / np.maximum(peak, 1e-9))  # needed reduction 0..1
+    la = max(1, int(lookahead_ms * SR / 1000))
+    r = ndi.maximum_filter1d(r, size=2 * la + 1)
+    a = math.exp(-1.0 / (release_ms * SR / 1000))
+    from scipy.signal import lfilter
+
+    rel = lfilter([1 - a], [1, -a], r)
+    r = np.maximum(r, rel)
+    r = ndi.uniform_filter1d(r, size=la)
+    r = ndi.maximum_filter1d(r, size=la)  # smoothing must never undercut a peak
+    y = x * (1.0 - r)[None, :]
+    return np.clip(y, -ceil, ceil).astype(np.float32)
+
+
+def master(voc: np.ndarray, daf: np.ndarray, claps: np.ndarray, gains_db: dict | None = None,
+           target_lufs: float = -14.0) -> np.ndarray:
+    g = {"vocals": 0.0, "daf": 0.0, "claps": 0.0}
+    g.update(gains_db or {})
+    lin = {k: (0.0 if v <= -60 else 10 ** (v / 20)) for k, v in g.items()}
+    mix = voc * lin["vocals"] + daf * lin["daf"] + claps * lin["claps"]
+    if not np.any(mix):
+        return mix.astype(np.float32)
+    loud = lufs(mix)
+    if loud > -60:
+        mix = mix * 10 ** (float(np.clip(target_lufs - loud, -18, 18)) / 20)
+    return limit(mix.astype(np.float32), -1.0)
+
+
+def render(an: dict, plan: dict, vocals_src: np.ndarray, lib: dict, gate: bool = True) -> dict:
+    tl, total = build_timeline(an, plan)
+    n_out = int(math.ceil((total + TAIL_SECONDS) * SR))
+    voc = assemble_vocals(vocals_src, an, tl, n_out, gate=gate)
+    daf, claps = render_percussion(tl, plan, lib, n_out)
+    voc, daf, claps, info = process_buses(voc, daf, claps, plan.get("balance"))
+    # trim trailing silence after the tail
+    return {"timeline": tl, "duration": total, "vocals": voc, "daf": daf, "claps": claps,
+            "runs": source_to_output_map(tl), "loudness": info}
