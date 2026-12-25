@@ -222,6 +222,65 @@ def derive_calm(p: dict) -> dict:
     return q
 
 
+def derive_sad(p: dict, n_max: int = 4) -> dict:
+    """A sad song's daf: a few of the groove's own strokes, steady on the beats (the first and the
+    middle of the bar first), softer, and never more than ``n_max`` in a bar.
+    Built from the same rhythm and the same recorded strokes: it still sounds like it, only calmer."""
+    q = copy.deepcopy(p)
+    spb = q["steps"] // 4
+    eighth = max(1, spb // 2)
+    cand: dict[int, list] = {}
+    for s, c, v, o in q["hits"]:
+        if c == "clap" or v < 0.3 or s % eighth:
+            continue  # no claps, no ghost notes, nothing on the sixteenths
+        cur = cand.get(s)
+        if cur is None or (s == 0 and c == "dum" and (cur[1] != "dum" or v > cur[2])) or \
+                (v > cur[2] and not (s == 0 and cur[1] == "dum")):
+            cand[s] = [s, c, v, o]
+    first = cand.pop(0, None)
+    if not first or first[1] != "dum":
+        first = [0, "dum", max(first[2], 0.6) if first else 0.7, 0.0]  # the bar starts on a dum
+
+    def rank(h: list) -> tuple:
+        return (0 if h[0] == 2 * spb else (1 if h[0] % spb == 0 else 2), -h[2])
+
+    hits = [first] + sorted(cand.values(), key=rank)[: max(0, n_max - 1)]
+    q["hits"] = sorted([[s, c, round(v * 0.8, 3), o] for s, c, v, o in hits])
+    return q
+
+
+def sad_groove(gs: dict, bar_seconds: float) -> dict:
+    """The groove set of a sad song: the calm level becomes the sad bar (about one soft stroke a
+    second), and its answers and turns only a soft stroke or two near the end of the bar
+    (the player's own additions where the recording has them): the daf keeps its soul without
+    getting busy."""
+    steps = gs["steps"]
+    spb = steps // 4
+    n_max = int(np.clip(round(bar_seconds), 2, 4))
+    base = derive_sad(gs[1], n_max=n_max)
+    have = {h[0] for h in base["hits"]}
+    mk = {(h[0], h[1]) for h in gs[2]["hits"]}
+    calm_extra = [h for h in gs[1]["hits"] if h[1] != "clap" and h[0] not in have and h[2] >= 0.2]
+
+    def gentle(var: dict | None, n: int, start: int) -> dict:
+        own = [h for h in (var or {}).get("hits", [])
+               if h[1] != "clap" and h[2] >= 0.2 and (h[0], h[1]) not in mk and h[0] not in have]
+        pool = [h for h in own if h[0] >= start] or [h for h in calm_extra if h[0] >= start]
+        picked: list = []
+        for h in sorted(pool, key=lambda h: -h[0]):
+            if len(picked) < n and all(h[0] != x[0] for x in picked):
+                picked.append(h)
+        soft = [[s, c, round(float(np.clip(v, 0.35, 0.55)) * 0.75, 3), o] for s, c, v, o in picked]
+        return {"steps": steps, "hits": sorted([list(h) for h in base["hits"]] + soft)}
+
+    out = dict(gs)
+    out[1] = base
+    for kind, n, start in (("answer", 1, steps // 2), ("turn", 2, 3 * spb)):
+        src = (gs.get(kind) or {}).get(2) or []
+        out[kind] = {**(gs.get(kind) or {}), 1: [gentle(v, n, start) for v in src] or [gentle(None, n, start)]}
+    return out
+
+
 def derive_energetic(p: dict) -> dict:
     """Busier version: accent the downbeat and add soft tak ghost notes on empty off-beats."""
     q = copy.deepcopy(p)

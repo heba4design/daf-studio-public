@@ -126,7 +126,7 @@ class JobManager:
             self._enqueue("render", jid, 0, save=True)
         return job
 
-    def reanalyze(self, jid: str, background: bool = False) -> dict:
+    def reanalyze(self, jid: str, background: bool = False, settings: dict | None = None) -> dict:
         """Run the analysis and the arrangement again with the current engine (separation is kept).
 
         ``background``: an update of an old song, done only when nobody is waiting."""
@@ -136,6 +136,7 @@ class JobManager:
         (self._dir(jid) / "analysis.json").unlink(missing_ok=True)
         with self.lock:
             st = dict(job.get("settings") or {})
+            st.update({k: v for k, v in (settings or {}).items() if k not in ("overrides", "marks")})
             st.pop("overrides", None)  # sections change with a new analysis
             st.pop("beat_shift", None)
             job.update(status="queued", step="queued", step_name=STEP_NAMES["queued"], progress=0.55,
@@ -209,7 +210,8 @@ class JobManager:
                             job["name"] = title
                         src = path
                     meta = pipeline.prepare(d, src, quality=job.get("quality", "hq"),
-                                            double_pass=job.get("double_pass", False), progress=cb)
+                                            double_pass=job.get("double_pass", False), progress=cb,
+                                            meter=str((job.get("settings") or {}).get("meter") or "auto"))
                     job["has_video"] = bool(meta.get("has_video"))
                     job["duration"] = meta.get("duration")
                     if job.get("mark_first") and not job.get("finished"):

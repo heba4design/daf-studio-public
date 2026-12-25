@@ -70,6 +70,8 @@ app.mount("/static", StaticFiles(directory=config.WEB_DIR), name="static")
 config.LIBRARY_DIR.mkdir(exist_ok=True)
 # only the daf / clap recordings and loops are served: library.json and songs.json (song titles, links) stay private
 app.mount("/library/kits", StaticFiles(directory=config.LIBRARY_DIR / "kits"), name="library-kits")
+if (config.LIBRARY_DIR / "claps").is_dir():
+    app.mount("/library/claps", StaticFiles(directory=config.LIBRARY_DIR / "claps"), name="library-claps")
 if (config.LIBRARY_DIR / "loops").is_dir():  # the public download has no recorded loops, only single strokes
     app.mount("/library/loops", StaticFiles(directory=config.LIBRARY_DIR / "loops"), name="library-loops")
 
@@ -109,7 +111,7 @@ def _job_view(job: dict, full: bool = False) -> dict:
         v["analysis"] = {k: an.get(k) for k in ("duration", "bpm", "meter", "feel", "character", "character_score",
                                                   "syllable_rate", "leak_db", "acapella", "gaps", "curves", "beat_method")}
         v["analysis"]["orig_perc"] = bool(an.get("orig_perc"))
-        for k in ("song_start", "song_end", "edge_lead", "edge_tail", "half_time"):
+        for k in ("song_start", "song_end", "edge_lead", "edge_tail", "half_time", "compound", "meter_hint"):
             v["analysis"][k] = an.get(k)
         if an.get("orig_perc"):
             runs = []  # [t0, t1, state]: where the original's percussion plays (2), plays lightly (1) or rests (0)
@@ -207,13 +209,14 @@ def plan_preview(jid: str, payload: dict = Body(...)):
 
 
 @app.post("/api/jobs/{jid}/reanalyze")
-def reanalyze(jid: str, background: bool = False):
+def reanalyze(jid: str, background: bool = False, payload: dict | None = Body(None)):
     job = manager.get(jid)
     if not job:
         raise HTTPException(404, "العمل غير موجود")
     if job["status"] in ("queued", "running"):
         raise HTTPException(409, "العمل قيد المعالجة، انتظر شوي")
-    return _job_view(manager.reanalyze(jid, background=background))
+    settings = (payload or {}).get("settings") if isinstance(payload, dict) else None
+    return _job_view(manager.reanalyze(jid, background=background, settings=settings))
 
 
 @app.post("/api/jobs/{jid}/mix")

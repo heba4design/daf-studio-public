@@ -33,6 +33,52 @@ def _generic_names(lib: dict) -> None:
         k["name"] = kit_names.get(k["id"]) or f"طقم دف {n}"
 
 
+def _clap_names(lib: dict) -> None:
+    """Each clap sound gets a plain name from how it sounds: how many people clap (the attack's
+    peaks) and how sharp it is (brightness). Never the name of the recording it came from."""
+    sets = lib.get("claps") or []
+    for c in sets:
+        hands, bright = c.get("hands") or 0, c.get("bright") or 0
+        tone = "حاد" if bright >= 2600 else ("ناعم" if bright <= 1900 else "")
+        size = "جماعة كبيرة" if hands >= 8 else ("جماعة صغيرة" if hands <= 4.5 else "")
+        c["name"] = "تصفيق " + (" · ".join(x for x in (tone, size) if x) or "متوسط")
+        c["desc"] = (f"{'كثير من المصفقين' if hands >= 8 else 'مصفقين قليلين' if hands <= 4.5 else 'عدد متوسط من المصفقين'}"
+                     f"، {'صوت حاد واضح' if tone == 'حاد' else 'صوت ناعم' if tone == 'ناعم' else 'صوت بين الحاد والناعم'}")
+    count: dict[str, int] = {}
+    for c in sets:
+        count[c["name"]] = count.get(c["name"], 0) + 1
+    seen: dict[str, int] = {}
+    for c in sets:
+        if count[c["name"]] > 1:
+            seen[c["name"]] = seen.get(c["name"], 0) + 1
+            c["name"] = f"{c['name']} {seen[c['name']]}"
+
+
+def default_clap(lib: dict) -> str | None:
+    """The clap sound used when the daf's own recording has none: the wedding album's claps (what
+    the site always used), else the biggest group."""
+    sets = lib.get("claps") or []
+    if not sets:
+        return None
+    for c in sets:
+        if c.get("source") == "daf02":
+            return c["id"]
+    return max(sets, key=lambda c: c.get("hands") or 0)["id"]
+
+
+def clap_set(lib: dict, choice: str | None = None, kit: dict | None = None) -> dict | None:
+    """The clap sound for a song: the one chosen, else the claps recorded with the daf kit itself
+    (same players, same room), else the default."""
+    sets = {c["id"]: c for c in lib.get("claps") or []}
+    if choice in sets:
+        return sets[choice]
+    if kit:
+        for c in sets.values():
+            if c.get("source") and c.get("source") == kit.get("source"):
+                return c
+    return sets.get(default_clap(lib) or "")
+
+
 def public(lib: dict) -> dict:
     """The library as the site sees it: no song titles, links or channels."""
     def clean(d: dict) -> dict:
@@ -41,7 +87,12 @@ def public(lib: dict) -> dict:
     fams = sorted(lib.get("families", []), key=lambda f: (order.get(f.get("character"), 1), f.get("bpm") or 0, f["id"]))
     rank = {f.get("kit"): i for i, f in enumerate(fams)}
     kits = sorted(lib.get("kits", []), key=lambda k: rank.get(k["id"], len(rank)))
-    return {"families": [clean(f) for f in fams], "builtin": lib.get("builtin", []), "kits": [clean(k) for k in kits]}
+    dc = default_clap(lib)
+    claps = sorted(lib.get("claps") or [], key=lambda c: (c["id"] != dc, -(c.get("hands") or 0), c.get("bright") or 0))
+    # each daf kit says which clap sound plays with it on «تلقائي» (the recording's own claps, if clean)
+    kits = [{**clean(k), "clap": (clap_set(lib, None, k) or {}).get("id")} for k in kits]
+    return {"families": [clean(f) for f in fams], "builtin": lib.get("builtin", []), "kits": kits,
+            "claps": [clean(c) for c in claps], "default_clap": dc}
 
 
 def load() -> dict:
@@ -53,10 +104,21 @@ def load() -> dict:
         lib = {"version": 1, "kits": [], "families": []}
         if path.exists():
             lib = json.loads(path.read_text(encoding="utf-8"))
-        # real recorded daf only: anything else (such as an old computer-made kit) never reaches the site
-        lib["kits"] = [k for k in lib.get("kits", []) if k.get("id") != "synth" and k.get("samples")]
+        # real recorded daf only: anything else (such as an old computer-made kit) never reaches the site,
+        # nor a daf that rings like metal (jingles, bells): only a plain daf and claps are used
+        excluded = lib.get("excluded") or {}
+        lib["kits"] = [k for k in lib.get("kits", []) if k.get("id") != "synth" and k.get("samples")
+                       and k.get("source") not in excluded]
+        for f in lib.get("families", []):
+            if f["id"] in excluded:
+                f["kit"] = None
+                for lst in (f.get("patterns") or {}).values():
+                    for p in lst:
+                        p["loop"] = None
+        lib["claps"] = [c for c in lib.get("claps") or [] if c.get("samples") and c.get("source") not in excluded]
         lib["builtin"] = groove.builtin_families()
         _generic_names(lib)
+        _clap_names(lib)
         _STATE.update(lib=lib, mtime=mtime)
         return lib
 

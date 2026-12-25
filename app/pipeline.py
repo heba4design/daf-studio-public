@@ -25,7 +25,8 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = False, progress=None) -> dict:
+def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = False, progress=None,
+            meter: str = "auto") -> dict:
     """Decode, separate and analyse. Results are cached in ``job_dir``."""
     p = progress or (lambda frac, step: None)
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -70,7 +71,7 @@ def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = F
             except Exception as e:  # noqa: BLE001 - optional: the analysis works without it
                 log.warning("percussion separation failed: %s", e)
                 drums = None
-        an = analysis.analyze(mix, voc, inst, progress=lambda f: p(0.6 + 0.15 * f, "analyze"), drums=drums)
+        an = analysis.analyze(mix, voc, inst, progress=lambda f: p(0.6 + 0.15 * f, "analyze"), drums=drums, meter=meter)
         # leftover music inside the silences (before gating), relative to the singing
         leak = _leak_db(voc, an)
         an["leak_db"] = leak
@@ -146,7 +147,8 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
     result = {
         "plan_summary": plan["summary"], "family": plan["family"], "family_name": plan["family_name"],
         "groove_match": plan.get("groove_match"),
-        "kit": plan["kit"], "settings": st, "sections": sec_out, "runs": out["runs"],
+        "kit": plan["kit"], "clap_set": plan.get("clap_set"), "clap_name": plan.get("clap_name", ""),
+        "settings": st, "sections": sec_out, "runs": out["runs"],
         "duration_out": round(out["duration"], 2), "loudness": out["loudness"],
         "bars_out": [{"t0": round(b["t0"], 3), "L": round(b["L"], 3), "level": b["level"], "claps": b["claps"],
                       "fill": b["fill"]} for b in tl],

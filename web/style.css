@@ -91,7 +91,15 @@ main { padding: 28px 0 60px; }
 select { padding: 8px 12px; cursor: pointer; }
 input:focus, select:focus { outline: none; border-color: var(--gold); }
 
-.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 20px; }
+.settings { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+.set-group { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; background: rgba(255, 255, 255, .015); }
+.set-title { font-weight: 600; color: var(--gold2); margin-bottom: 12px; font-size: .95rem; }
+.set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.hint { font-size: .78rem; color: var(--muted); margin-top: 6px; line-height: 1.65; }
+.re-settings .set-group { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 2px; background: none; }
+.re-settings .set-title { margin-bottom: 8px; font-size: .88rem; }
+.re-settings .set-grid { grid-template-columns: 1fr; gap: 10px; }
+.re-settings .hint { font-size: .74rem; margin-top: 4px; }
 .setting label.lbl { display: block; font-size: .88rem; color: var(--muted); margin-bottom: 6px; }
 .seg { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 11px; padding: 3px; gap: 3px; flex-wrap: wrap; }
 .seg button { flex: 1; font: inherit; font-size: .9rem; border: 0; background: none; color: var(--muted); padding: 6px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
@@ -157,7 +165,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .dl { display: grid; gap: 8px; }
 .dl .btn { justify-content: space-between; width: 100%; }
 .dl .btn small { color: var(--muted); }
-.re-settings .setting { margin-bottom: 10px; }
+.re-settings .setting { margin-bottom: 2px; }
 .re-settings .seg button { font-size: .8rem; padding: 5px 4px; }
 .pending { background: rgba(224, 169, 63, .1); border: 1px solid rgba(224, 169, 63, .35); border-radius: 10px; padding: 8px 10px; font-size: .85rem; margin-bottom: 10px; }
 .shift { display: flex; align-items: center; gap: 8px; }
@@ -247,6 +255,9 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(224, 169, 63, .1); border: 1px solid rgba(224, 169, 63, .35); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: .92rem; }
 
 .seg-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.sel-row { display: flex; align-items: center; gap: 8px; }
+.sel-row select { flex: 1; min-width: 0; }
+.clap-card .chips { margin: 10px 0 0; }
 .seg-sub .seg button { font-size: .82rem; padding: 5px 10px; }
 .notice.soft { background: rgba(120, 200, 130, .07); border-color: rgba(120, 200, 130, .28); }
 

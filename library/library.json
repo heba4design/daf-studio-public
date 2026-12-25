@@ -372,115 +372,6 @@
    }
   },
   {
-   "id": "k_daf05",
-   "name": "دف حماسي 3",
-   "source": "daf05",
-   "samples": {
-    "dum": [
-     {
-      "file": "kits/daf05/dum_01.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf05/dum_02.wav",
-      "gain": -0.35
-     },
-     {
-      "file": "kits/daf05/dum_03.wav",
-      "gain": -0.42
-     },
-     {
-      "file": "kits/daf05/dum_04.wav",
-      "gain": -0.35
-     },
-     {
-      "file": "kits/daf05/dum_05.wav",
-      "gain": -0.39
-     },
-     {
-      "file": "kits/daf05/dum_06.wav",
-      "gain": -0.02
-     },
-     {
-      "file": "kits/daf05/dum_07.wav",
-      "gain": -0.26
-     },
-     {
-      "file": "kits/daf05/dum_08.wav",
-      "gain": -0.02
-     }
-    ],
-    "tak": [
-     {
-      "file": "kits/daf05/tak_01.wav",
-      "gain": -0.5
-     },
-     {
-      "file": "kits/daf05/tak_02.wav",
-      "gain": -0.01
-     },
-     {
-      "file": "kits/daf05/tak_03.wav",
-      "gain": -0.0
-     },
-     {
-      "file": "kits/daf05/tak_04.wav",
-      "gain": -0.0
-     },
-     {
-      "file": "kits/daf05/tak_05.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf05/tak_06.wav",
-      "gain": -0.01
-     },
-     {
-      "file": "kits/daf05/tak_07.wav",
-      "gain": -0.01
-     },
-     {
-      "file": "kits/daf05/tak_08.wav",
-      "gain": -0.01
-     }
-    ],
-    "clap": [
-     {
-      "file": "kits/daf05/clap_01.wav",
-      "gain": -0.02
-     },
-     {
-      "file": "kits/daf05/clap_02.wav",
-      "gain": -0.03
-     },
-     {
-      "file": "kits/daf05/clap_03.wav",
-      "gain": -0.41
-     },
-     {
-      "file": "kits/daf05/clap_04.wav",
-      "gain": -0.0
-     },
-     {
-      "file": "kits/daf05/clap_05.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf05/clap_06.wav",
-      "gain": -0.39
-     },
-     {
-      "file": "kits/daf05/clap_07.wav",
-      "gain": -0.01
-     },
-     {
-      "file": "kits/daf05/clap_08.wav",
-      "gain": -0.43
-     }
-    ]
-   }
-  },
-  {
    "id": "k_daf06",
    "name": "دف متوسط 1",
    "source": "daf06",
@@ -1143,115 +1034,253 @@
      }
     ]
    }
+  }
+ ],
+ "claps": [
+  {
+   "id": "c_daf02",
+   "source": "daf02",
+   "samples": [
+    {
+     "file": "claps/daf02/clap_01.wav",
+     "gain": -0.63
+    },
+    {
+     "file": "claps/daf02/clap_02.wav",
+     "gain": -1.1
+    },
+    {
+     "file": "claps/daf02/clap_03.wav",
+     "gain": -6.7
+    },
+    {
+     "file": "claps/daf02/clap_04.wav",
+     "gain": -0.4
+    },
+    {
+     "file": "claps/daf02/clap_05.wav",
+     "gain": -1.59
+    },
+    {
+     "file": "claps/daf02/clap_06.wav",
+     "gain": -2.06
+    },
+    {
+     "file": "claps/daf02/clap_07.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf02/clap_08.wav",
+     "gain": -0.87
+    },
+    {
+     "file": "claps/daf02/clap_09.wav",
+     "gain": -1.59
+    },
+    {
+     "file": "claps/daf02/clap_10.wav",
+     "gain": -9.66
+    }
+   ],
+   "bright": 1788,
+   "hands": 6.0,
+   "length": 72
   },
   {
-   "id": "k_daf13",
-   "name": "دف حماسي 1",
-   "source": "daf13",
-   "samples": {
-    "dum": [
-     {
-      "file": "kits/daf13/dum_01.wav",
-      "gain": -1.13
-     },
-     {
-      "file": "kits/daf13/dum_02.wav",
-      "gain": -0.87
-     },
-     {
-      "file": "kits/daf13/dum_03.wav",
-      "gain": -1.69
-     },
-     {
-      "file": "kits/daf13/dum_04.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf13/dum_05.wav",
-      "gain": -0.99
-     },
-     {
-      "file": "kits/daf13/dum_06.wav",
-      "gain": -2.76
-     },
-     {
-      "file": "kits/daf13/dum_07.wav",
-      "gain": -3.08
-     },
-     {
-      "file": "kits/daf13/dum_08.wav",
-      "gain": -0.95
-     }
-    ],
-    "tak": [
-     {
-      "file": "kits/daf13/tak_01.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf13/tak_02.wav",
-      "gain": -1.18
-     },
-     {
-      "file": "kits/daf13/tak_03.wav",
-      "gain": -0.8
-     },
-     {
-      "file": "kits/daf13/tak_04.wav",
-      "gain": -0.89
-     },
-     {
-      "file": "kits/daf13/tak_05.wav",
-      "gain": -0.35
-     },
-     {
-      "file": "kits/daf13/tak_06.wav",
-      "gain": -1.28
-     },
-     {
-      "file": "kits/daf13/tak_07.wav",
-      "gain": -0.42
-     },
-     {
-      "file": "kits/daf13/tak_08.wav",
-      "gain": -2.01
-     }
-    ],
-    "clap": [
-     {
-      "file": "kits/daf13/clap_01.wav",
-      "gain": -0.56
-     },
-     {
-      "file": "kits/daf13/clap_02.wav",
-      "gain": -0.9
-     },
-     {
-      "file": "kits/daf13/clap_03.wav",
-      "gain": 0.0
-     },
-     {
-      "file": "kits/daf13/clap_04.wav",
-      "gain": -2.68
-     },
-     {
-      "file": "kits/daf13/clap_05.wav",
-      "gain": -2.67
-     },
-     {
-      "file": "kits/daf13/clap_06.wav",
-      "gain": -1.68
-     },
-     {
-      "file": "kits/daf13/clap_07.wav",
-      "gain": -0.51
-     },
-     {
-      "file": "kits/daf13/clap_08.wav",
-      "gain": -1.76
-     }
-    ]
-   }
+   "id": "c_daf04",
+   "source": "daf04",
+   "samples": [
+    {
+     "file": "claps/daf04/clap_01.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf04/clap_02.wav",
+     "gain": -3.36
+    },
+    {
+     "file": "claps/daf04/clap_03.wav",
+     "gain": -2.87
+    },
+    {
+     "file": "claps/daf04/clap_04.wav",
+     "gain": -3.77
+    },
+    {
+     "file": "claps/daf04/clap_05.wav",
+     "gain": -2.94
+    },
+    {
+     "file": "claps/daf04/clap_06.wav",
+     "gain": -3.53
+    },
+    {
+     "file": "claps/daf04/clap_07.wav",
+     "gain": -5.12
+    },
+    {
+     "file": "claps/daf04/clap_08.wav",
+     "gain": -5.76
+    },
+    {
+     "file": "claps/daf04/clap_09.wav",
+     "gain": -4.23
+    },
+    {
+     "file": "claps/daf04/clap_10.wav",
+     "gain": -6.91
+    }
+   ],
+   "bright": 1825,
+   "hands": 5.0,
+   "length": 82
+  },
+  {
+   "id": "c_daf09",
+   "source": "daf09",
+   "samples": [
+    {
+     "file": "claps/daf09/clap_01.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf09/clap_02.wav",
+     "gain": -0.51
+    },
+    {
+     "file": "claps/daf09/clap_03.wav",
+     "gain": -1.92
+    },
+    {
+     "file": "claps/daf09/clap_04.wav",
+     "gain": -0.83
+    },
+    {
+     "file": "claps/daf09/clap_05.wav",
+     "gain": -1.49
+    },
+    {
+     "file": "claps/daf09/clap_06.wav",
+     "gain": -0.45
+    },
+    {
+     "file": "claps/daf09/clap_07.wav",
+     "gain": -0.04
+    },
+    {
+     "file": "claps/daf09/clap_08.wav",
+     "gain": -2.37
+    },
+    {
+     "file": "claps/daf09/clap_09.wav",
+     "gain": -0.09
+    },
+    {
+     "file": "claps/daf09/clap_10.wav",
+     "gain": -0.76
+    }
+   ],
+   "bright": 3122,
+   "hands": 4.5,
+   "length": 67
+  },
+  {
+   "id": "c_daf11",
+   "source": "daf11",
+   "samples": [
+    {
+     "file": "claps/daf11/clap_01.wav",
+     "gain": -0.0
+    },
+    {
+     "file": "claps/daf11/clap_02.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf11/clap_03.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf11/clap_04.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf11/clap_05.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf11/clap_06.wav",
+     "gain": -0.21
+    },
+    {
+     "file": "claps/daf11/clap_07.wav",
+     "gain": -0.0
+    },
+    {
+     "file": "claps/daf11/clap_08.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf11/clap_09.wav",
+     "gain": -0.28
+    },
+    {
+     "file": "claps/daf11/clap_10.wav",
+     "gain": -0.6
+    }
+   ],
+   "bright": 2230,
+   "hands": 9.5,
+   "length": 125
+  },
+  {
+   "id": "c_daf12",
+   "source": "daf12",
+   "samples": [
+    {
+     "file": "claps/daf12/clap_01.wav",
+     "gain": 0.0
+    },
+    {
+     "file": "claps/daf12/clap_02.wav",
+     "gain": -0.15
+    },
+    {
+     "file": "claps/daf12/clap_03.wav",
+     "gain": -4.32
+    },
+    {
+     "file": "claps/daf12/clap_04.wav",
+     "gain": -7.42
+    },
+    {
+     "file": "claps/daf12/clap_05.wav",
+     "gain": -5.28
+    },
+    {
+     "file": "claps/daf12/clap_06.wav",
+     "gain": -1.81
+    },
+    {
+     "file": "claps/daf12/clap_07.wav",
+     "gain": -3.14
+    },
+    {
+     "file": "claps/daf12/clap_08.wav",
+     "gain": -2.4
+    },
+    {
+     "file": "claps/daf12/clap_09.wav",
+     "gain": -6.12
+    },
+    {
+     "file": "claps/daf12/clap_10.wav",
+     "gain": -18.94
+    }
+   ],
+   "bright": 2058,
+   "hands": 6.0,
+   "length": 90
   }
  ],
  "families": [
@@ -2950,7 +2979,7 @@
   {
    "id": "daf05",
    "name": "إيقاع حماسي 3",
-   "kit": "k_daf05",
+   "kit": null,
    "bpm": 139.5,
    "meter": 4,
    "feel": "straight",
@@ -6180,7 +6209,7 @@
   {
    "id": "daf13",
    "name": "إيقاع حماسي 1",
-   "kit": "k_daf13",
+   "kit": null,
    "bpm": 112.1,
    "meter": 4,
    "feel": "straight",

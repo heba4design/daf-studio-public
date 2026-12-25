@@ -166,8 +166,17 @@ def bar_hits(bar: dict, gset: dict) -> tuple[list, int]:
 def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray]:
     fam = library.family(lib, plan["family"]) or lib["builtin"][0]
     gset = arranger.groove_set(fam)
+    sad = (plan.get("mood") or (plan.get("settings") or {}).get("mood")) == "sad"
+    if sad and tl:
+        # a sad song: a few soft strokes of the same groove, steady on the beats
+        gset = groove.sad_groove(gset, float(np.median([b["L"] for b in tl])))
     meta = library.kit_meta(lib, plan["kit"]) or library.kit_meta(lib, library.default_kit(lib) or "")
-    kit = kits.load_kit(meta, library.kit_meta(lib, library.clap_kit(lib) or ""))
+    kit = dict(kits.load_kit(meta, library.kit_meta(lib, library.clap_kit(lib) or "")))
+    # the claps come from a clap sound: real hand claps only, with no daf stroke under them
+    cset = {c["id"]: c for c in lib.get("claps") or []}.get(plan.get("clap_set") or "") or library.clap_set(lib, None, meta)
+    own_claps = kits.load_claps(cset)
+    if own_claps:
+        kit["clap"] = own_claps
     rng = np.random.default_rng(seed)
     daf = np.zeros((2, n_out), np.float32)
     claps = np.zeros((2, n_out), np.float32)
@@ -175,7 +184,9 @@ def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: i
     soul = (plan.get("settings") or {}).get("variation") != "steady"
     # soul: the strokes of the kit that sound like its main one (the same daf, hit the same way),
     # used in turn like a player's hands; steady: the same one or two strokes all song long
-    group = {cls: kits.close_strokes(kit[cls]) for cls in ("dum", "tak", "clap")}
+    group = {cls: kits.close_strokes(kit[cls]) for cls in ("dum", "tak")}
+    # the same people clapping in the same room: more takes in turn sound like real hands, not a loop
+    group["clap"] = kits.close_strokes(kit["clap"], n=6, tol=0.3)
     used = {"dum": 0, "tak": 0, "clap": 0}
 
     def choose(cls: str, vel: float, step: int, bar: dict) -> dict:
@@ -208,18 +219,26 @@ def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: i
         return g
 
     prev_lv = 0
+    since = 0  # bars since the daf came in (a sad song: it comes in softly, in volume only)
     for bar in tl:
         lv = bar["level"]
         if lv <= 0:
             if prev_lv > 0:
                 # the daf stops here (mawwal / the original rests): close the phrase on the downbeat
-                _place(daf, kit["dum"][0]["y"], bar["t0"], 0.85 * LEVEL_GAIN.get(prev_lv, 0.86))
-                _place(daf, kit["tak"][0]["y"], bar["t0"] + 0.004, 0.55 * LEVEL_GAIN.get(prev_lv, 0.86))
+                if sad:
+                    _place(daf, kit["dum"][0]["y"], bar["t0"], 0.5 * LEVEL_GAIN.get(prev_lv, 0.86))
+                else:
+                    _place(daf, kit["dum"][0]["y"], bar["t0"], 0.85 * LEVEL_GAIN.get(prev_lv, 0.86))
+                    _place(daf, kit["tak"][0]["y"], bar["t0"] + 0.004, 0.55 * LEVEL_GAIN.get(prev_lv, 0.86))
             prev_lv = lv
+            since = 0
             continue
         prev_lv = lv
         hits, steps = bar_hits(bar, gset)
         lg = LEVEL_GAIN.get(lv, 0.86)
+        if sad:
+            lg *= (0.6, 0.78, 0.9)[since] if since < 3 else 1.0
+        since += 1
         for step, cls, vel, off in hits:
             if not kit[cls]:
                 continue  # no real recording of this stroke: it is left out, never made up
@@ -231,9 +250,14 @@ def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: i
             s = choose(cls, v, step, bar)
             amp = (v ** 1.3) * lg * (10 ** (s["gain"] * 0.5 / 20))
             if cls == "clap":
-                s2 = kit["clap"][1 % len(kit["clap"])]
+                # a second take of other hands a moment later, never the same take twice
+                g = group["clap"]
+                k = next((i for i, x in enumerate(g) if x is s), None)
+                others = [x for x in kit["clap"] if x is not s]
+                s2 = g[(k + 1) % len(g)] if k is not None and len(g) > 1 else (others[0] if others else None)
                 _place(claps, s["y"], t + jitter, amp * 0.85, pan=-0.25)
-                _place(claps, s2["y"], t + jitter + 0.011, amp * 0.55, pan=0.3)
+                if s2 is not None:
+                    _place(claps, s2["y"], t + jitter + 0.011, amp * 0.55, pan=0.3)
             elif cls == "tak":
                 tak_pan = -tak_pan
                 _place(daf, s["y"], t + jitter, amp, pan=0.1 * tak_pan)
@@ -244,7 +268,9 @@ def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: i
     if tl and tl[-1]["level"] > 0:
         last = tl[-1]
         t_end = last["t0"] + last["L"]
-        if t_end < n_out / SR:
+        if t_end < n_out / SR and sad:
+            _place(daf, kit["dum"][0]["y"], t_end, 0.6)  # a sad song ends on one soft dum
+        elif t_end < n_out / SR:
             _place(daf, kit["dum"][0]["y"], t_end, 1.0)
             _place(daf, kit["tak"][0]["y"], t_end + 0.004, 0.7)
             if kit["clap"] and (last["claps"] or any(b["claps"] for b in tl[-4:])):

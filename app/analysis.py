@@ -108,13 +108,88 @@ def _sigmoid(x) -> np.ndarray:
     return torch.sigmoid(torch.as_tensor(x).float()).cpu().numpy().astype(float)
 
 
+def _comb(act: np.ndarray, t: np.ndarray, period: float, start: float, end: float, n_ph: int = 24) -> tuple[float, float]:
+    """(best mean activation on a regular beat line of ``period`` over [start, end), its phase)."""
+    g = np.arange(start, end - 1e-9, period)
+    if len(g) < 3:
+        return 0.0, 0.0
+    ph = np.linspace(0.0, period, n_ph, endpoint=False)
+    sc = np.interp(g[None, :] + ph[:, None], t, act).mean(axis=1)
+    k = int(np.argmax(sc))
+    return float(sc[k]), float((start + ph[k]) % period)
+
+
+def _refine_period(act: np.ndarray, period: float, fps: float = BEAT_FPS) -> float:
+    """The beat period (s) near ``period`` where the activations line up best.
+
+    The tempo estimate works on whole frames (at 50 a second, a period of 28 or 29 frames: 107 or
+    103 BPM), and a tempo 2 % off drifts away from the song within a few bars. First 20-second
+    windows (each with its own phase, so a slow drift of the singer does not hide the tempo), then
+    the whole song, very finely."""
+    t = np.arange(len(act)) / fps
+    T = float(t[-1])
+    starts = np.arange(0.0, max(T - 20.0, 0.0) + 1e-9, 10.0)
+    best, bp = -1.0, period
+    for p in period * np.linspace(0.96, 1.04, 161):
+        tot = sum(_comb(act, t, p, s0, min(s0 + 20.0, T))[0] for s0 in starts)
+        if tot > best:
+            best, bp = tot, float(p)
+    best = -1.0
+    for p in bp * np.linspace(0.997, 1.003, 121):
+        sc = _comb(act, t, p, 0.0, T, 48)[0]
+        if sc > best:
+            best, period = sc, float(p)
+    return period
+
+
+def _locked_grid(act: np.ndarray, period: float, fps: float = BEAT_FPS) -> np.ndarray:
+    """A regular beat line at ``period`` on its best phase, nudged a little (at most 15 % of a beat,
+    smoothed over 8-second windows) where the singer pulls or pushes the tempo."""
+    t = np.arange(len(act)) / fps
+    T = float(t[-1])
+    ph = _comb(act, t, period, 0.0, T, 48)[1]
+    base = np.arange(ph, T, period)
+    shifts = np.linspace(-0.15 * period, 0.15 * period, 15)
+    centers = np.arange(0.0, T + 4.0, 4.0)
+    off = np.full(len(centers), np.nan)
+    for i, c in enumerate(centers):
+        m = (base >= c - 4.0) & (base < c + 4.0)
+        if m.sum() >= 4:
+            vals = np.interp(base[m][None, :] + shifts[:, None], t, act).mean(axis=1)
+            if vals.max() > 0.1:
+                off[i] = shifts[int(np.argmax(vals))]
+    good = ~np.isnan(off)
+    if not good.any():
+        return base
+    off = np.interp(np.arange(len(off)), np.flatnonzero(good), off[good])
+    off = ndi.uniform_filter1d(ndi.median_filter(off, size=3), size=3)
+    return base + np.interp(base, centers, off)
+
+
 def _steady_beats(act: np.ndarray, dact: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """One steady tempo through the beat activations (singing alone: the model is less sure, so
-    instead of keeping only its confident peaks, a dynamic program finds the steadiest beat line)."""
+    instead of keeping only its confident peaks, the steadiest beat line is found).
+
+    When the singer keeps one tempo (the best tempo of most 30-second stretches agrees within 1 %)
+    that the dynamic program cannot keep (it counts in whole frames: at 50 a second, 28 or 29
+    frames are 107 or 103 BPM), the tempo is measured finely and the beat line locked on it (small
+    nudges only), so it does not drift off the song. Otherwise the dynamic program, as before."""
     tempo = float(librosa.feature.tempo(onset_envelope=act, sr=BEAT_FPS, hop_length=1, start_bpm=100, max_tempo=200)[0])
-    _, bt = librosa.beat.beat_track(onset_envelope=act, sr=BEAT_FPS, hop_length=1, bpm=tempo, tightness=400,
-                                    trim=False, units="time")
-    bt = np.asarray(bt, float)
+    p0 = 60.0 / tempo
+    t = np.arange(len(act)) / BEAT_FPS
+    T = float(t[-1])
+    wins = [max((_comb(act, t, p, s0, s0 + 30.0)[0], p) for p in p0 * np.linspace(0.95, 1.05, 201))[1]
+            for s0 in np.arange(0.0, T - 30.0 + 1e-9, 30.0)]
+    med = float(np.median(wins)) if wins else p0
+    steady = len(wins) < 2 or float(np.mean(np.abs(np.asarray(wins) / med - 1.0) <= 0.01)) >= 0.6
+    fine = _refine_period(act, med) if steady else p0
+    step = round(p0 * BEAT_FPS) / BEAT_FPS  # the beat length the dynamic program can keep
+    if steady and abs(step / fine - 1.0) > 0.01:
+        bt = _locked_grid(act, fine)
+    else:
+        _, bt = librosa.beat.beat_track(onset_envelope=act, sr=BEAT_FPS, hop_length=1, bpm=tempo, tightness=400,
+                                        trim=False, units="time")
+        bt = np.asarray(bt, float)
     if len(bt) < 8:
         return bt, bt
     fr = np.clip(np.round(bt * BEAT_FPS).astype(int), 0, len(dact) - 1)
@@ -131,6 +206,67 @@ def low_attack_scores(beats: np.ndarray, y: np.ndarray, meter: int = 4) -> np.nd
     fr = np.clip(librosa.time_to_frames(beats, sr=ASR, hop_length=HOP), 0, len(low_on) - 1)
     vals = np.array([low_on[max(0, f - 3): f + 4].max() for f in fr])
     return np.array([vals[p::meter].mean() if len(vals[p::meter]) else 0.0 for p in range(meter)])
+
+
+def compound_pulses(beats: np.ndarray, ibi: float, per: int, y: np.ndarray, down_idx: np.ndarray) -> np.ndarray:
+    """The 6/8 pulse (the dotted quarter) from the tracker's beats.
+
+    ``per``: tracker beats in one pulse (3 when it followed the eighths, 2 when it followed half a
+    pulse). The tracker may change what it follows for a while (a break, a free passage), and
+    after that the pulse would slip by an eighth if it were counted once for the whole song. So
+    the beats are split into unbroken stretches, each with its own count (from its own beat
+    length) and its own pulse: the beat with the strongest attacks, low dum attacks first, and
+    where the tracker heard bar starts."""
+    if per <= 1 or len(beats) < 2 * per:
+        return beats
+    S = np.abs(librosa.stft(y, n_fft=2048, hop_length=HOP))
+    freqs = librosa.fft_frequencies(sr=ASR, n_fft=2048)
+    low = np.log1p(S[freqs < 180].sum(axis=0))
+    low_on = np.maximum(0.0, np.diff(low, prepend=low[0]))
+    oenv = librosa.onset.onset_strength(y=y, sr=ASR, hop_length=HOP)
+    fr = np.clip(librosa.time_to_frames(beats, sr=ASR, hop_length=HOP), 0, len(low_on) - 1)
+    lo = np.array([low_on[max(0, f - 3): f + 4].max() for f in fr])
+    on = np.array([oenv[max(0, f - 2): min(len(oenv), f + 3)].max() for f in fr])
+    vote = np.zeros(len(beats))
+    vote[down_idx[(down_idx >= 0) & (down_idx < len(beats))]] = 1.0
+
+    r = np.diff(beats) / ibi
+    k_int = np.maximum(1, np.floor(per / np.maximum(r, 1e-6) + 0.5)).astype(int)
+    runs = []  # [first interval, last interval + 1, beats per pulse]
+    for i, k in enumerate(k_int):
+        if runs and runs[-1][2] == k:
+            runs[-1][1] = i + 1
+        else:
+            runs.append([i, i + 1, int(k)])
+    merged = []
+    for a, b, k in runs:
+        if merged and b - a < 2 * per:
+            merged[-1][1] = b
+        else:
+            merged.append([a, b, k])
+    if len(merged) > 1 and merged[0][1] - merged[0][0] < 2 * per:
+        merged[1][0] = merged[0][0]
+        merged.pop(0)
+
+    out = []
+    for a, b, k in merged:
+        idx = np.arange(a, b + 1)
+        if k <= 1:
+            out.extend(beats[idx])
+            continue
+        def norm(v):
+            m = np.array([v[idx[p::k]].mean() if len(idx[p::k]) else 0.0 for p in range(k)])
+            return m / (m.max() + 1e-9)
+        vt = np.array([vote[idx[p::k]].sum() for p in range(k)])
+        score = 1.5 * norm(lo) + norm(on) + (vt / vt.sum() if vt.sum() else vt)
+        out.extend(beats[idx[int(np.argmax(score))::k]])
+    out = np.unique(np.round(np.asarray(out, float), 4))
+    pulse = per * ibi
+    keep = [out[0]]
+    for t in out[1:]:
+        if t - keep[-1] >= 0.45 * pulse:
+            keep.append(t)
+    return np.asarray(keep)
 
 
 def downbeat_phase(beats: np.ndarray, y: np.ndarray, meter: int = 4) -> int:
@@ -212,7 +348,8 @@ def _regular_beats(beats: np.ndarray, ibi: float, duration: float) -> np.ndarray
     return np.asarray(out)
 
 
-def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhythm: np.ndarray, half: bool = False):
+def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhythm: np.ndarray, half: bool = False,
+               meter_hint: str = "auto"):
     """Regular bar grid covering [0, duration], built on the beat sequence.
 
     Beat This! beats are reliable, but on Arabic daf rhythms its downbeats often jump
@@ -222,7 +359,14 @@ def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhyt
     ``half``: the tracker locked on the double tempo (a slow song over a busy riq): keep every
     other beat.
 
-    Returns (t0[B], t1[B], beat_times[B, meter], meter, bpm).
+    A song in 6/8 (or 12/8): the tracker follows its eighth notes and finds bars of three quick
+    beats. Then the real pulse is the dotted quarter (three eighths): each bar holds four of those
+    pulses, each split in three (a triplet feel), at the song's calm pulse.
+
+    ``meter_hint``: the user's choice: "4" (a 4/4 song), "68" (a 6/8 song: the pulse is found on
+    the beats the tracker gave), or "auto".
+
+    Returns (t0[B], t1[B], beat_times[B, meter], meter, bpm, compound).
     """
     beats = np.unique(np.round(np.asarray(beats, float), 4))
     if len(beats) < 4:
@@ -254,6 +398,8 @@ def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhyt
     hist = np.bincount(gaps[(gaps >= 2) & (gaps <= 8)], minlength=9) if len(gaps) else np.zeros(9, int)
     three, four = hist[3] + hist[6], hist[2] + hist[4] + hist[8]
     meter = 3 if three >= 4 and three > 2 * four else 4
+    if meter_hint == "4":
+        meter = 4
 
     # phase: majority of the detected downbeats; low-frequency attacks when it is unclear
     votes = np.bincount(idx % meter, minlength=meter).astype(float) if len(idx) else np.zeros(meter)
@@ -264,6 +410,18 @@ def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhyt
         low = low / (low.max() + 1e-9)
         share = votes / votes.sum() if votes.sum() else votes
         phase = int(np.argmax(share + low))
+
+    compound = meter_hint == "68" or (meter_hint == "auto" and meter == 3 and 60.0 / ibi >= 125.0)
+    if compound:
+        # tracker beats in one 6/8 pulse: the eighths (3), half a pulse (2) or the pulse itself (1)
+        per = 3 if meter == 3 else (2 if 60.0 / ibi >= 80.0 else 1)
+        pulses = compound_pulses(beats, ibi, per, y_rhythm, nearest_idx(beats, 0.3 * ibi))
+        pulses = _regular_beats(pulses, per * ibi, duration)
+        pidx = nearest_idx(pulses, 0.3 * ibi)
+        v4 = np.bincount(pidx % 4, minlength=4).astype(float) if len(pidx) else np.zeros(4)
+        low4 = low_attack_scores(pulses, y_rhythm, 4)
+        score4 = (v4 / v4.sum() if v4.sum() else v4) + low4 / (low4.max() + 1e-9)
+        beats, ibi, meter, phase = pulses, float(np.median(np.diff(pulses))), 4, int(np.argmax(score4))
 
     L = meter * ibi
     starts = list(beats[phase::meter])
@@ -282,7 +440,7 @@ def build_bars(beats: np.ndarray, downbeats: np.ndarray, duration: float, y_rhyt
         else:
             bt[i] = np.linspace(a, b, meter + 1)[:-1]
     bpm = 60.0 * meter / float(np.median(np.diff(bounds)))
-    return t0, t1, bt, meter, float(bpm)
+    return t0, t1, bt, meter, float(bpm), compound
 
 
 def groove_profile(y_inst: np.ndarray, t0: np.ndarray, t1: np.ndarray, bar_beats: np.ndarray,
@@ -553,7 +711,7 @@ def percussion_states(dr_db: np.ndarray, mix_db: np.ndarray, inside: np.ndarray)
 
 # ----------------------------------------------------------------------------- main
 def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = config.SR, progress=None,
-            drums: np.ndarray | None = None) -> dict:
+            drums: np.ndarray | None = None, meter: str = "auto") -> dict:
     """Full analysis. Inputs are (2, n) float arrays at ``sr``.
 
     ``drums``: percussion stem of the instrumental (Demucs), to follow where the original song's
@@ -592,12 +750,16 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
         # slow words over a fast pulse: tarab holds long notes (half time), dabke does not
         held0 = held_note_share(y_voc, duration)
         half = held0 >= 0.18
-    t0, t1, bar_beats, meter, bpm = build_bars(beats, downbeats, duration, y_rhythm, half=half)
+    meter_hint = meter if meter in ("4", "68") else "auto"
+    if meter_hint == "68":
+        half = False  # the 6/8 pulse is found on the tracker's own beats
+    t0, t1, bar_beats, meter, bpm, compound = build_bars(beats, downbeats, duration, y_rhythm, half=half,
+                                                         meter_hint=meter_hint)
     p(0.35)
 
     # onset envelopes
     oenv_rhythm = librosa.onset.onset_strength(y=y_inst if not acapella else y_voc, sr=ASR, hop_length=HOP)
-    feel = detect_feel(oenv_rhythm, bar_beats, t1)
+    feel = "triplet" if compound else detect_feel(oenv_rhythm, bar_beats, t1)
     inst_on = librosa.onset.onset_detect(onset_envelope=oenv_rhythm, sr=ASR, hop_length=HOP, units="frames",
                                          delta=0.1, wait=int(0.06 * FPS))
     p(0.5)
@@ -685,11 +847,14 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
     # (a voice over the band playing the song is left alone: it may be the song's own spoken intro)
     score = np.where(speechy, np.where(music_bar, 0.0, -1.5), np.where(vocal_bar | music_bar, 1.0, -1.0))
     score[~in_audio] = -1.0
-    best, s_bar, e_bar, run, run_s = 0.0, None, None, 0.0, 0
+    # once singing has started a stretch, evenly balanced bars do not end it: a quiet mawwal at
+    # the start with music and no beat around it (+1 -1 +1 -1) stays with the song after it
+    best, s_bar, e_bar, run, run_s, sung = 0.0, None, None, 0.0, 0, False
     for i in range(B):
-        if run <= 0:
-            run, run_s = 0.0, i
+        if run < 0 or (run == 0 and not sung):
+            run, run_s, sung = 0.0, i, False
         run += score[i]
+        sung = sung or score[i] > 0
         if run > best:
             best, s_bar, e_bar = run, run_s, i
     if s_bar is not None and best >= 4:
@@ -815,7 +980,8 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
         "held_notes": round(held0, 3) if held0 is not None else None,
         "song_start": round(song_t[0], 2), "song_end": round(song_t[1], 2),
         "edge_lead": round(song_t[0], 2), "edge_tail": round(max(0.0, duration - song_t[1]), 2),
-        "duration": round(duration, 3), "bpm": round(bpm, 1), "meter": int(meter), "feel": feel,
+        "duration": round(duration, 3), "bpm": round(bpm, 1), "meter": int(meter), "feel": feel, "compound": bool(compound),
+        "meter_hint": meter_hint,
         "beat_method": method, "acapella": bool(acapella), "character": character,
         "character_score": round(char_score, 3), "syllable_rate": round(syl_med, 2),
         "vocal_threshold_db": round(float(thr), 1), "bars": bars, "gaps": gaps,

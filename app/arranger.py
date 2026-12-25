@@ -20,13 +20,19 @@ KIND_NAMES = {"intro": "مقدمة", "verse": "مقطع", "chorus": "قفلة/ك
 # daf / claps loudness against the vocals (LU), by the song's character: a calm song gets a softer daf
 BALANCE = {"calm": {"daf": -5.5, "claps": -10.0}, "medium": {"daf": -3.5, "claps": -8.5},
            "energetic": {"daf": -2.5, "claps": -7.5}}
+# a sad song: the daf stays well under the voice
+BALANCE_SAD = {"daf": -8.0, "claps": -12.0}
+MOODS = ("auto", "sad", "happy")
 
 DEFAULTS = {
+    "mood": "auto",       # auto | sad (a calmer, lighter, steady daf: no claps, no rolls) | happy (livelier)
+    "meter": "auto",      # auto | 4 (a 4/4 song) | 68 (a 6/8 song): read by the analysis
     "style": "auto",      # auto | calm | medium | energetic
     "claps": "auto",      # auto | on | off
     "silence": "auto",    # auto | fill | trim
     "family": "auto",     # auto | <family id> | b_<builtin>
     "kit": "auto",        # auto | <kit id> (real recorded daf only)
+    "clap_sound": "auto", # auto (the claps recorded with the daf, else the default) | <clap sound id>
     "intro": "auto",      # auto | none (the song starts at once) | daf (a short daf intro first)
     "intro_bars": 2,      # length of the daf intro, in bars (1, 2 or 4)
     "follow": "auto",     # auto = the daf plays where the original's rhythm plays | off = daf all song long
@@ -208,7 +214,8 @@ def groove_match(pattern: dict, profile: dict | None) -> float | None:
 
 
 # ----------------------------------------------------------------------------- family choice
-def choose_family(an: dict, lib: dict, settings: dict) -> dict:
+def choose_family(an: dict, lib: dict, settings: dict, character: str | None = None, mood: str = "auto") -> dict:
+    character = character or an["character"]
     fams = lib.get("families", []) + lib.get("builtin", [])
     want = settings.get("family", "auto")
     if want != "auto":
@@ -221,6 +228,8 @@ def choose_family(an: dict, lib: dict, settings: dict) -> dict:
     for f in lib.get("families", []):
         if not f["patterns"].get("2"):
             continue
+        if feel == "triplet" and f.get("feel") != "triplet":
+            continue  # a song in 6/8 gets a daf in 6/8: a 4/4 groove never fits it
         fb = f.get("bpm") or bpm
         # tempo distance in octaves, half/double time allowed with a small penalty
         d = min(abs(math.log2(bpm / fb)), abs(math.log2(bpm / (fb * 2))) + 0.15, abs(math.log2(bpm / (fb / 2))) + 0.15)
@@ -228,10 +237,14 @@ def choose_family(an: dict, lib: dict, settings: dict) -> dict:
         score += 0.6 if f.get("feel") == feel else -1.5
         # a calm song gets a calm rhythm: the character matters as much as a close tempo
         order = {"calm": 0, "medium": 1, "energetic": 2}
-        score -= 0.5 * abs(order.get(f.get("character"), 1) - order.get(an["character"], 1))
+        score -= (1.0 if mood == "sad" else 0.5) * abs(order.get(f.get("character"), 1) - order.get(character, 1))
         # a steady, clear groove: dum on the first step, and a main pattern the song really repeats
         main = f["patterns"]["2"][0]
         score += 0.3 if any(h[0] == 0 and h[1] == "dum" for h in main["hits"]) else -0.8
+        if mood == "sad":
+            # a sad song: a light groove with room between the strokes
+            per_beat = sum(1 for h in main["hits"] if h[1] != "clap" and h[2] >= 0.3) / 4.0
+            score -= 0.4 * max(0.0, per_beat - 1.5)
         bars_total = max(1.0, (f.get("duration") or 180.0) * (f.get("bpm") or bpm) / 240.0)
         score += 0.5 * min(1.0, main.get("count", 0) / bars_total * 2.0)
         # follow the original song's own rhythm when its music had a clear beat
@@ -363,19 +376,32 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     bars = an["bars"]
     B = len(bars)
     dur = an["duration"]
+    # the mood the user picked: a sad song gets a calm, light, steady daf (no claps, no rolls, the
+    # daf comes in softly); a happy one at least a medium daf with claps on the chorus
+    mood = st.get("mood") if st.get("mood") in MOODS else "auto"
+    st["mood"] = mood
     character = an["character"]
+    if mood == "sad":
+        character = "calm"
+    elif mood == "happy" and character == "calm":
+        character = "medium"
+    style = st["style"]
+    if mood == "sad" and style == "auto":
+        style = "calm"
+    claps_mode = "off" if mood == "sad" and st["claps"] == "auto" else st["claps"]
     sections = build_sections(an)
     lab_levels = base_levels(an, sections)
     overrides = st.get("overrides") or {}
     bar_len = float(np.median([b["t1"] - b["t0"] for b in bars])) if bars else 2.0
 
-    fam = choose_family(an, lib, st)
+    fam = choose_family(an, lib, st, character, mood)
     from . import library as _library
 
     kit_id = st["kit"] if st["kit"] != "auto" else fam.get("kit")
     if not _library.kit_meta(lib, kit_id or ""):
         # an old or unknown choice (such as the removed computer-made sound) acts like «تلقائي»: real daf only
         kit_id = fam.get("kit") if _library.kit_meta(lib, fam.get("kit") or "") else _library.default_kit(lib)
+    cset = _library.clap_set(lib, st.get("clap_sound"), _library.kit_meta(lib, kit_id or ""))
 
     plan_bars = [{"i": i, "keep": True, "level": 2, "claps": False, "role": "verse", "fill": False,
                   "section": None, "pattern": None, "busy": False} for i in range(B)]
@@ -386,7 +412,7 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             pb["keep"] = False
 
     max_keep = max(2, min(8, int(round(st["max_gap_seconds"] / max(bar_len, 0.5) / 2)) * 2))
-    verse_lv, chorus_lv = song_levels(st["style"], character)
+    verse_lv, chorus_lv = song_levels(style, character)
     # follow the original song: no daf where its percussion stops (needs the percussion analysis)
     follow = st.get("follow") != "off" and bool(an.get("orig_perc"))
 
@@ -396,7 +422,7 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     # level of every sung section (verse or chorus); a short section between two sections of
     # the same level follows them, so the daf does not flicker between levels
     voc_secs = [x for x in sections if not x["gap"] and x["kind"] != "free" and not (follow and x["kind"] == "quiet")]
-    sec_lv = {x["id"]: apply_style(lab_levels.get(x.get("label"), 2), st["style"], character) for x in voc_secs}
+    sec_lv = {x["id"]: apply_style(lab_levels.get(x.get("label"), 2), style, character) for x in voc_secs}
     is_chorus = {x["id"]: lab_levels.get(x.get("label"), 2) >= 3 for x in voc_secs}
     for k in range(1, len(voc_secs) - 1):
         x, a, b = voc_secs[k], voc_secs[k - 1], voc_secs[k + 1]
@@ -495,9 +521,9 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
         for i in idx:
             pb = plan_bars[i]
             lv = pb["level"]
-            if st["claps"] == "off" or lv == 0:
+            if claps_mode == "off" or lv == 0:
                 c = False
-            elif st["claps"] == "on":
+            elif claps_mode == "on":
                 c = True
             else:
                 c = lv == 3 or (lv == 2 and character == "energetic")
@@ -506,7 +532,10 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             pb["claps"] = c
         s["claps"] = any(plan_bars[i]["claps"] for i in idx) if idx else False
 
-    intro_bars, intro_level = apply_intro(st, an, sections, plan_bars, follow, verse_lv, character, overrides)
+    # a sad song starts as it is (no daf in front of it) unless a daf intro was chosen
+    intro_st = {**st, "claps": claps_mode,
+                "intro": "none" if mood == "sad" and st.get("intro", "auto") == "auto" else st.get("intro")}
+    intro_bars, intro_level = apply_intro(intro_st, an, sections, plan_bars, follow, verse_lv, character, overrides)
     # a clip's opening / closing that is not the song (talking, sound effects, a silent picture)
     keep_edges = st.get("edges") == "keep"
     for pb in plan_bars:
@@ -570,7 +599,7 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             continue  # the daf stops after this bar (mawwal / the original rests): no roll into silence
         lift = new_section and nxt["level"] > pb["level"]
         first_entry = pb["role"] == "intro" and vocal_entry
-        if lift or first_entry:
+        if (lift or first_entry) and mood != "sad":  # a sad song: no rolls
             pb["fill"] = True
 
     # ONE groove for the whole song, phrased the way a real player phrases it (soul, the default):
@@ -611,8 +640,11 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     return {
         "groove_match": groove_match(groove_set(fam)[2], an.get("groove")),
         "settings": st, "family": fam["id"], "family_name": fam.get("name", ""), "kit": kit_id,
+        "clap_set": cset["id"] if cset else None, "clap_name": cset.get("name", "") if cset else "",
         "steps": steps, "bars": plan_bars, "sections": sections, "intro_bars": intro_bars, "intro_level": intro_level,
-        "follow": follow, "balance": BALANCE.get(st["style"] if st["style"] in BALANCE else character, BALANCE["medium"]),
+        "follow": follow, "mood": mood,
+        "balance": BALANCE.get(st["style"]) if st["style"] in BALANCE else (
+            BALANCE_SAD if mood == "sad" else BALANCE.get(character, BALANCE["medium"])),
         "summary": {
             "gaps_filled": filled, "gaps_trimmed": cut, "trimmed_seconds": round(trimmed, 1),
             "edge_trimmed_seconds": round(edge_cut, 1),

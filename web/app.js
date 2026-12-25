@@ -47,17 +47,46 @@ const STEP_LABELS = {
   analyze: "تحليل الإيقاع والسكتات وسرعة الكلام", arrange: "اختيار الإيقاع وتوزيع الدف", render: "عزف الدف والتصفيق",
   export: "المكساج والتصدير", video: "تجهيز الفيديو", marks: "تحديدك للسكتات والقص",
 };
-const SETTINGS_UI = [
-  { key: "style", label: "طابع الدف", options: [["auto", "تلقائي ذكي"], ["calm", "هادي"], ["medium", "متوسط"], ["energetic", "حماسي"]] },
-  { key: "claps", label: "التصفيق", options: [["auto", "تلقائي"], ["on", "مع تصفيق"], ["off", "بدون"]] },
-  { key: "silence", label: "السكتات الطويلة", options: [["auto", "ذكي"], ["fill", "تعبئة بالدف"], ["trim", "قص"]] },
-  { key: "variation", label: "روح الدف", options: [["soul", "فيه روح"], ["steady", "ثابت"]],
-    tip: "فيه روح: نفس الإيقاع ونفس السرعة طول الأغنية، بس مثل العازف الحقيقي: كل رابع مازورة فيها لمسة خفيفة، وآخر الجملة لفّة أكبر تدخل على اللي بعدها. التنويع مأخوذ من تسجيل الإيقاع نفسه في الموسوعة. ثابت: نفس المازورة تتكرر بالضبط." },
-];
+// every choice: [value, button, what it does (shown under the buttons)]
+const SETTINGS_UI = {
+  mood: { label: "إحساس الأغنية", options: [
+    ["auto", "تلقائي", "الموقع يقرّر من سرعة الأغنية وكلامها"],
+    ["sad", "حزينة", "دف أخف وأهدى وثابت، صوته تحت صوت المنشد، بدون تصفيق ولا لفّات، ويدخل بهدوء بعد الموال"],
+    ["happy", "سعيدة", "دف أنشط وأوضح، وتصفيق في القفلات"]] },
+  style: { label: "قوة الدف", options: [
+    ["auto", "تلقائي", "حسب إحساس الأغنية: المقاطع العادية أخف والقفلات أقوى"],
+    ["calm", "هادي", "ضربات قليلة وخفيفة طول الأغنية"],
+    ["medium", "متوسط", "ضربات متوسطة طول الأغنية"],
+    ["energetic", "حماسي", "ضربات أكثر وأقوى طول الأغنية"]] },
+  variation: { label: "روح الدف", options: [
+    ["soul", "فيه روح", "نفس الإيقاع ونفس السرعة طول الأغنية، بس مثل العازف: لمسة خفيفة كل كم مازورة، ولفّة آخر الجملة"],
+    ["steady", "ثابت", "نفس المازورة تتكرر بالضبط طول الأغنية"]] },
+  claps: { label: "التصفيق", options: [
+    ["auto", "تلقائي", "في القفلات والمقاطع الحماسية بس (والأغنية الحزينة بدون تصفيق)"],
+    ["on", "مع تصفيق", "تصفيق مع الدف وين ما يشتغل"],
+    ["off", "بدون", "دف بس، بدون تصفيق"]] },
+  silence: { label: "السكتات الطويلة", options: [
+    ["auto", "تلقائي", "القصيرة يكمّلها الدف، والطويلة تنقص"],
+    ["fill", "يكمّلها الدف", "ما ينقص شي من الأغنية"],
+    ["trim", "تنقص", "كل سكتة طويلة تنقص، والإيقاع يبقى موزون"]] },
+  follow: { label: "متى يشتغل الدف", options: [
+    ["auto", "مثل الأصلية", "الدف يشتغل وين ما الأغنية الأصلية فيها إيقاع، ويسكت وين ما يسكت (مثل الموال)"],
+    ["off", "طول الأغنية", "الدف يشتغل من أول الغناء لآخره"]] },
+  meter: { label: "وزن الإيقاع", options: [
+    ["auto", "تلقائي", "الموقع يعرف الوزن من إيقاع الأغنية"],
+    ["4", "رباعي", "العدّ على أربع (١-٢-٣-٤)، وهو وزن أغلب الأغاني"],
+    ["68", "سداسي", "إيقاع متمايل، كل عدّة فيها ثلاث نقرات (٦/٨). يفيد لو الدف طلع مو راكب، خصوصاً مع الأغاني اللي بدون موسيقى"]] },
+  edges: { label: "بداية ونهاية الكليب", options: [
+    ["trim", "قص الزوائد", "الكلام والمؤثرات والصورة بدون صوت قبل الأغنية وبعدها تنقص من الصوت والفيديو"],
+    ["keep", "خلّها مثل ما هي", "ما ينقص شي من البداية ولا النهاية"]] },
+};
+const MARK_OPTS = [
+  ["auto", "الموقع يحددها", "الموقع يحدد السكتات والقص، والتعديل متاح بعد ما تجهز النتيجة"],
+  ["me", "أحددها بنفسي قبل الدف", "يطلع صوت المنشد بس، والتحديد بالسحب: وين ينقص ووين يسكت الدف، وبعدها ينضاف الدف"]];
 
 const state = {
   lib: null,
-  settings: { style: "auto", claps: "auto", silence: "auto", variation: "soul", family: "auto", kit: "auto", intro: "auto", intro_bars: 2, mawwal: "silent", follow: "auto", edges: "trim", max_gap_seconds: 8, gate: true },
+  settings: { mood: "auto", meter: "auto", style: "auto", claps: "auto", silence: "auto", variation: "soul", family: "auto", kit: "auto", clap_sound: "auto", intro: "auto", intro_bars: 2, mawwal: "silent", follow: "auto", edges: "trim", max_gap_seconds: 8, gate: true },
   quality: "hq", doublePass: false, file: null,
   job: null, poll: null, overrides: {}, gains: { vocals: 0, daf: 0, claps: 0 }, muted: {},
   player: null,
@@ -97,11 +126,26 @@ function segControl(opts, value, onChange) {
   }
   return seg;
 }
-const INTRO_OPTS = [["auto", "تلقائي"], ["none", "تبدأ الأغنية فوراً"], ["daf", "دف قصير قبلها"]];
-const FOLLOW_OPTS = [["auto", "يتبع إيقاع الأصلية"], ["off", "دف طول الأغنية"]];
-const EDGES_OPTS = [["trim", "قص الزوائد تلقائياً"], ["keep", "خلّها مثل ما هي"]];
-const MARK_TIP = "بعد ما ينفصل الصوت عن الموسيقى تسمع صوت المنشد بس، وتحدد بالسحب وين تبي تقص ووين تبي الدف يسكت، وبعدها ينضاف الدف. وتقدر تعدّل نفس الشي بعد ما تجهز النتيجة.";
-const EDGES_TIP = "الكليبات أحياناً تبدأ أو تخلص بكلام أو مؤثرات أو صورة بدون صوت: الموقع يعرف وين تبدأ الأغنية فعلاً ويقص الباقي من الصوت والفيديو";
+function hinted(opts, value, onChange) {
+  // buttons, and under them a line that says what the chosen one does
+  const hint = h("div", { class: "hint" });
+  const show = (v) => { const o = opts.find((x) => x[0] === v); hint.textContent = (o && o[2]) || ""; };
+  const seg = segControl(opts.map((o) => [o[0], o[1]]), value, (v) => { show(v); onChange(v); });
+  show(value);
+  return h("div", {}, seg, hint);
+}
+function setting(label, control, extra = "") {
+  return h("div", { class: "setting" }, h("label", { class: "lbl " + extra }, label), control);
+}
+function choice(key, obj, extra = "", label = null) {
+  const d = SETTINGS_UI[key];
+  return setting(label || d.label, hinted(d.options, obj[key], (v) => (obj[key] = v)), extra);
+}
+function group(title, ...items) {
+  return h("div", { class: "set-group" }, h("div", { class: "set-title" }, title), h("div", { class: "set-grid" }, ...items));
+}
+const INTRO_OPTS = [["auto", "تلقائي", "دف قصير قبل الغناء إذا الأصلية تبدأ بإيقاع، وبدونه إذا تبدأ بموال"],
+  ["none", "تبدأ الأغنية فوراً", "بدون دف قبل الغناء"], ["daf", "دف قصير قبلها", "الدف يبدأ قبل الغناء بالمدة اللي تختارها"]];
 function introControl(cur, barSec, showMawwal = true) {
   // cur: settings object (intro, intro_bars, mawwal) changed in place; barSec: length of one bar, if known
   const secs = (n) => (barSec ? `${(n * barSec).toFixed(1)}ث` : `~${n * 2}ث`);
@@ -109,7 +153,7 @@ function introControl(cur, barSec, showMawwal = true) {
     h("span", { class: "muted" }, "مدة الدف:"),
     segControl([["1", `مازورة · ${secs(1)}`], ["2", `مازورتين · ${secs(2)}`], ["4", `4 موازير · ${secs(4)}`]],
       String(cur.intro_bars || 2), (v) => (cur.intro_bars = +v)));
-  const seg = segControl(INTRO_OPTS, cur.intro || "auto", (v) => { cur.intro = v; lenBox.classList.toggle("hidden", v !== "daf"); });
+  const seg = hinted(INTRO_OPTS, cur.intro || "auto", (v) => { cur.intro = v; lenBox.classList.toggle("hidden", v !== "daf"); });
   const mw = showMawwal ? h("div", { class: "seg-sub" }, h("span", { class: "muted" }, "إذا بدأت بموال:"),
     segControl([["silent", "سكوت بدون دف"], ["daf", "دف هادي معه"]], cur.mawwal || "silent", (v) => (cur.mawwal = v))) : null;
   return h("div", {}, seg, lenBox, mw);
@@ -130,32 +174,78 @@ function kitOptions(sel, value, autoLabel = "تلقائي — دف حقيقي م
   sel.append(h("option", { value: "auto" }, autoLabel));
   if (state.lib) {
     const g = h("optgroup", { label: "دف حقيقي من الموسوعة" });
-    for (const k of state.lib.kits) g.append(h("option", { value: k.id }, k.name + ((k.samples && (k.samples.clap || []).length) ? " (مع تصفيق)" : "")));
+    for (const k of state.lib.kits) g.append(h("option", { value: k.id }, k.name));
     sel.append(g);
   }
   sel.value = value || "auto";
   if (sel.selectedIndex < 0) sel.value = "auto"; // a choice that no longer exists
 }
+function clapOptions(sel, value, autoLabel = "تلقائي — الأنسب لصوت الدف") {
+  sel.innerHTML = "";
+  sel.append(h("option", { value: "auto" }, autoLabel));
+  if (state.lib && (state.lib.claps || []).length) {
+    const g = h("optgroup", { label: "تصفيق حقيقي من الموسوعة" });
+    for (const c of state.lib.claps) g.append(h("option", { value: c.id, title: c.desc || "" }, c.name));
+    sel.append(g);
+  }
+  sel.value = value || "auto";
+  if (sel.selectedIndex < 0) sel.value = "auto";
+}
+// the clap sound that plays for a kit: the one chosen, else the kit's own (from the same recording), else the default
+function clapFor(kitId, choice) {
+  const claps = (state.lib && state.lib.claps) || [];
+  if (choice && choice !== "auto" && claps.some((c) => c.id === choice)) return choice;
+  const k = state.lib && state.lib.kits.find((x) => x.id === kitId);
+  return (k && k.clap) || (state.lib && state.lib.default_clap) || null;
+}
+async function previewClaps(btn, kitId, choice) {
+  // a few claps in a row, played exactly as the song would: a take and a second hand a moment after
+  if (!state.lib) return;
+  if (lp.btn === btn) { stopPattern(); return; }
+  stopPattern();
+  lp.btn = btn; btn._icon = btn.innerHTML; btn.classList.add("on"); btn.innerHTML = ICON_PAUSE;
+  const ctx = lctx();
+  const kit = await kitBuffers(kitId || state.lib.default_kit, clapFor(kitId || state.lib.default_kit, choice));
+  if (lp.btn !== btn) return;
+  const t0 = ctx.currentTime + 0.06, beat = 0.34;
+  [0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7].forEach((b, i) => clapHit(kit, t0 + b * beat, i % 4 === 0 ? 1 : 0.85, i));
+  lp.timer = setTimeout(() => { if (lp.btn === btn) stopPattern(); }, (8 * beat + 0.5) * 1000);
+}
+function clapPicker(obj, kitOf) {
+  // obj.clap_sound is changed in place; kitOf() gives the daf kit (for «تلقائي»)
+  const sel = h("select", { onchange: (e) => (obj.clap_sound = e.target.value) });
+  clapOptions(sel, obj.clap_sound); obj.clap_sound = sel.value;
+  const play = h("button", { type: "button", class: "playbtn", title: "اسمع صوت التصفيق", html: ICON_PLAY });
+  play.addEventListener("click", () => previewClaps(play, kitOf(), sel.value));
+  return h("div", { class: "sel-row" }, sel, play);
+}
 
 function buildUploadSettings() {
   const box = $("#settings"); box.innerHTML = "";
-  for (const s of SETTINGS_UI) {
-    box.append(h("div", { class: "setting" }, h("label", { class: "lbl", title: s.tip || "" }, s.label),
-      segControl(s.options, state.settings[s.key], (v) => (state.settings[s.key] = v))));
-  }
-  const fam = h("select", { onchange: (e) => (state.settings.family = e.target.value) });
-  familyOptions(fam, state.settings.family);
-  const kit = h("select", { onchange: (e) => (state.settings.kit = e.target.value) });
-  kitOptions(kit, state.settings.kit); state.settings.kit = kit.value;
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl" }, "إيقاع الدف"), fam));
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl" }, "صوت الدف (الطقم)"), kit));
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl" }, "المقدمة"), introControl(state.settings)));
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl", title: "الدف يشتغل وين ما الأغنية الأصلية فيها إيقاع، ويسكت وين ما يسكت إيقاعها (مثل الموال)" }, "متى يشتغل الدف"),
-    segControl(FOLLOW_OPTS, state.settings.follow, (v) => (state.settings.follow = v))));
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl", title: EDGES_TIP }, "بداية ونهاية الكليب"),
-    segControl(EDGES_OPTS, state.settings.edges, (v) => (state.settings.edges = v))));
-  box.append(h("div", { class: "setting" }, h("label", { class: "lbl", title: MARK_TIP }, "السكتات والقص"),
-    segControl([["auto", "الموقع يحددها"], ["me", "أحددها بنفسي قبل الدف"]], state.markFirst ? "me" : "auto", (v) => (state.markFirst = v === "me"))));
+  const S = state.settings;
+  const fam = h("select", { onchange: (e) => (S.family = e.target.value) });
+  familyOptions(fam, S.family);
+  const kit = h("select", { onchange: (e) => (S.kit = e.target.value) });
+  kitOptions(kit, S.kit); S.kit = kit.value;
+  const kitNow = () => (!state.lib ? null : S.kit !== "auto" ? S.kit : realKit(state.lib.families.find((f) => f.id === S.family)));
+  box.append(
+    group("الأغنية",
+      choice("mood", S),
+      setting("المقدمة", introControl(S)),
+      choice("follow", S),
+      choice("edges", S)),
+    group("الدف",
+      choice("style", S),
+      choice("variation", S),
+      choice("meter", S),
+      setting("الإيقاع", fam),
+      setting("صوت الدف", kit)),
+    group("التصفيق",
+      choice("claps", S),
+      setting("صوت التصفيق", clapPicker(S, kitNow))),
+    group("السكتات والقص",
+      choice("silence", S),
+      setting("مين يحدد السكتات والقص", hinted(MARK_OPTS, state.markFirst ? "me" : "auto", (v) => (state.markFirst = v === "me")))));
 
   const adv = $("#advanced"); adv.innerHTML = "";
   adv.append(h("div", { class: "setting" }, h("label", { class: "lbl" }, "جودة فصل الصوت"),
@@ -848,6 +938,7 @@ function buildResult(job) {
         chip("السرعة", `${Math.round(an.bpm || 0)} BPM`),
         chip("الإيقاع", FEEL_NAMES[an.feel] || "—"),
         chip("طابع الأغنية", CHAR_NAMES[an.character] || "—"),
+        (res.settings || {}).mood === "sad" ? chip("الإحساس", "حزينة") : (res.settings || {}).mood === "happy" ? chip("الإحساس", "سعيدة") : null,
         chip("سرعة الكلام", `${(an.syllable_rate || 0).toFixed(1)} مقطع/ث`),
         chip("نقاء الصوت", leakTxt, leak < -45 ? "good" : ""),
         chip("السكتات", `${sum.gaps_filled || 0} معبّأة · ${sum.gaps_trimmed || 0} مقصوصة`),
@@ -881,7 +972,7 @@ function buildResult(job) {
   const an0 = job.analysis || {};
   if (an0.acapella && (res.engine || 1) >= 5) {
     root.append(h("div", { class: "notice soft" },
-      h("span", {}, "هذي نسخة بدون موسيقى، فالإيقاع انحسب من الصوت فقط. لأدق نتيجة ارفع النسخة الأصلية بالموسيقى: الموقع يشيل الموسيقى بنفسه، ويتبع متى يشتغل إيقاعها ومتى يوقف.")));
+      h("span", {}, "هذي نسخة بدون موسيقى، فالإيقاع انحسب من الصوت فقط. لأدق نتيجة الأفضل رفع النسخة الأصلية بالموسيقى: الموقع يشيل الموسيقى بنفسه، ويتبع متى يشتغل إيقاعها ومتى يوقف. ولو الدف طلع مو راكب، يمكن وزن الأغنية سداسي: الخيار «وزن الإيقاع ← سداسي» في «تعديل التوزيع» تحت.")));
   }
 
   // ---------------- player card
@@ -961,7 +1052,7 @@ function editSection(s, x, y) {
     segControl([["0", "بدون"], ["1", "هادي"], ["2", "متوسط"], ["3", "حماسي"]], String(cur.level), (v) => { cur.level = +v; touched.level = true; }),
     h("label", { class: "check" }, h("input", { type: "checkbox", checked: cur.claps, onchange: (e) => { cur.claps = e.target.checked; touched.claps = true; } }), "تصفيق في هذا المقطع"),
     s.gap ? h("div", {}, h("div", { class: "lbl muted", style: { marginTop: "8px" } }, `السكتة${s.trimmed_bars ? ` (انقص منها ${Math.round(s.trimmed_seconds || 0)} ث)` : ""}`),
-      segControl([["auto", "ذكي"], ["fill", "تعبئة بالدف"], ["trim", "قص"]], cur.gap, (v) => { cur.gap = v; touched.gap = true; })) : "",
+      segControl([["auto", "تلقائي"], ["fill", "يكمّلها الدف"], ["trim", "تنقص"]], cur.gap, (v) => { cur.gap = v; touched.gap = true; })) : "",
     h("div", { class: "row" },
       state.overrides[s.id] ? h("button", { class: "btn small ghost", onclick: () => { delete state.overrides[s.id]; closePop(); afterOverride(); } }, "رجّع التلقائي") : "",
       h("button", { class: "btn small ghost", onclick: closePop }, "إلغاء"),
@@ -1011,32 +1102,41 @@ function mixerCard() {
 
 function rearrangeCard(job) {
   const st = Object.assign({}, job.result.settings || job.settings || {});
-  const cur = Object.assign({ style: "auto", claps: "auto", silence: "auto", family: "auto", kit: "auto", intro: "auto", intro_bars: 2, mawwal: "silent", follow: "auto", edges: "trim" }, st, { beat_shift: st.beat_shift || 0 });
+  const cur = Object.assign({ mood: "auto", meter: "auto", style: "auto", claps: "auto", silence: "auto", family: "auto", kit: "auto", clap_sound: "auto", intro: "auto", intro_bars: 2, mawwal: "silent", follow: "auto", edges: "trim" }, st, { beat_shift: st.beat_shift || 0 });
   delete cur.overrides; delete cur.marks;
   // made before the daf had soul: it played the same bar all song long; the next apply adds the soul
   const beforeSoul = (job.result.engine || 0) < 6;
   cur.variation = st.variation === "steady" && !beforeSoul ? "steady" : "soul";
   state.cur = cur;
   const card = h("div", { class: "card re-settings" }, h("h3", {}, "تعديل التوزيع"));
-  for (const s of SETTINGS_UI) {
-    card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted", title: s.tip || "" }, s.label), segControl(s.options, cur[s.key], (v) => (cur[s.key] = v))));
-    if (s.key === "variation" && beforeSoul)
-      card.append(h("div", { class: "muted mini soul-note" }, "هذي النسخة انعملت قبل «فيه روح» (الدف فيها نفس المازورة). اضغط «طبّق التوزيع» تحت عشان تسمعها بروح."));
-  }
   const fam = h("select", { onchange: (e) => (cur.family = e.target.value) }); familyOptions(fam, cur.family);
   const kit = h("select", { onchange: (e) => (cur.kit = e.target.value) }); kitOptions(kit, cur.kit); cur.kit = kit.value;
-  card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, `إيقاع الدف (الحالي: ${job.result.family_name || job.result.family})`), fam));
-  card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, "صوت الدف"), kit));
+  const kitNow = () => (cur.kit !== "auto" ? cur.kit : job.result.kit);
   const an = job.analysis || {};
   const barSec = an.bpm ? (60 * (an.meter || 4)) / an.bpm : null;
   const firstSung = (job.result.sections || []).find((x) => !["intro", "gap", "outro"].includes(x.kind));
   const opensFree = !!firstSung && (firstSung.kind === "free" || firstSung.kind === "quiet");
-  card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, "المقدمة"), introControl(cur, barSec, opensFree)));
-  if (an.orig_perc) card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, "متى يشتغل الدف"), segControl(FOLLOW_OPTS, cur.follow, (v) => (cur.follow = v))));
-  if ((an.edge_lead || 0) + (an.edge_tail || 0) > 1)
-    card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted", title: EDGES_TIP }, "بداية ونهاية الكليب"), segControl(EDGES_OPTS, cur.edges, (v) => (cur.edges = v))));
+  card.append(
+    group("الأغنية",
+      choice("mood", cur, "muted"),
+      setting("المقدمة", introControl(cur, barSec, opensFree), "muted"),
+      an.orig_perc ? choice("follow", cur, "muted") : null,
+      (an.edge_lead || 0) + (an.edge_tail || 0) > 1 ? choice("edges", cur, "muted") : null),
+    group("الدف",
+      choice("style", cur, "muted"),
+      choice("variation", cur, "muted"),
+      beforeSoul ? h("div", { class: "muted mini soul-note" }, "هذي النسخة انعملت قبل «فيه روح» (الدف فيها نفس المازورة). الضغط على «طبّق التوزيع» تحت يعطيها روح.") : null,
+      setting(`وزن الإيقاع (الحالي: ${an.compound ? "سداسي" : "رباعي"})`,
+        hinted(SETTINGS_UI.meter.options.map((o) => [o[0], o[1], o[0] === (st.meter || "auto") ? o[2]
+          : o[2] + ". التغيير يعيد حساب الإيقاع من جديد (ياخذ دقيقة تقريباً)"]), cur.meter, (v) => (cur.meter = v)), "muted"),
+      setting(`الإيقاع (الحالي: ${job.result.family_name || job.result.family})`, fam, "muted"),
+      setting("صوت الدف", kit, "muted")),
+    group("التصفيق",
+      choice("claps", cur, "muted"),
+      setting(`صوت التصفيق${job.result.clap_name ? ` (الحالي: ${job.result.clap_name})` : ""}`, clapPicker(cur, kitNow), "muted")),
+    group("السكتات", choice("silence", cur, "muted")));
   const sv = h("b", {}, String(cur.beat_shift));
-  card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, "إذا حسّيت الدف متقدّم/متأخر عن الإيقاع: حرّك بداية المازورة"),
+  card.append(h("div", { class: "setting" }, h("label", { class: "lbl muted" }, "لو الدف طالع متقدّم أو متأخر عن الإيقاع: تحريك بداية المازورة"),
     h("div", { class: "shift" },
       h("button", { class: "btn small", onclick: () => { cur.beat_shift = Math.max(-3, cur.beat_shift - 1); sv.textContent = cur.beat_shift; } }, "− ضربة"),
       sv,
@@ -1046,7 +1146,19 @@ function rearrangeCard(job) {
   const bar = h("div", { class: "bar hidden", id: "re-bar" }, h("div"));
   const btn = h("button", { class: "btn primary", id: "re-apply", style: { width: "100%", justifyContent: "center" } }, "طبّق التوزيع");
   btn.addEventListener("click", async () => {
-    btn.disabled = true; bar.classList.remove("hidden");
+    btn.disabled = true;
+    if ((cur.meter || "auto") !== (st.meter || "auto")) {
+      // a new meter needs the beat found again: the analysis runs again, then the daf is made
+      try {
+        const settings = Object.assign({}, cur); delete settings.beat_shift;
+        await api.post(`/api/jobs/${job.id}/reanalyze`, { settings });
+        state.player && state.player.stop();
+        showProgress(Object.assign({}, job, { status: "queued", step: "analyze", progress: 0.55, url: null }));
+        watchJob(job.id);
+      } catch (e) { btn.disabled = false; toast(e.message, true); }
+      return;
+    }
+    bar.classList.remove("hidden");
     try {
       const settings = Object.assign({}, cur, { overrides: state.overrides, marks: state.marks });
       await api.post(`/api/jobs/${job.id}/render`, { settings, gains: state.gains });
@@ -1148,42 +1260,61 @@ function lctx() {
   if (lp.ctx.state === "suspended") lp.ctx.resume();
   return lp.ctx;
 }
-async function kitBuffers(kitId) {
-  if (lp.kitCache[kitId]) return lp.kitCache[kitId];
+async function kitBuffers(kitId, clapId) {
+  clapId = clapId || clapFor(kitId);
+  const key = kitId + "|" + (clapId || "");
+  if (lp.kitCache[key]) return lp.kitCache[key];
   const kits = state.lib.kits;
   const meta = kits.find((k) => k.id === kitId) || kits.find((k) => k.id === state.lib.default_kit) || kits[0];
   const lenders = [kits.find((k) => k.id === state.lib.default_kit), ...kits].filter(Boolean);
+  const cset = (state.lib.claps || []).find((c) => c.id === clapId);
+  const load = (list) => Promise.all(list.map(async (s) => ({ buf: await fetchDecode(lctx(), "/library/" + s.file), gain: s.gain || 0 })));
   const out = {};
   for (const cls of ["dum", "tak", "clap"]) {
-    let list = (meta.samples && meta.samples[cls]) || [];
+    let list = cls === "clap" && cset ? cset.samples : (meta.samples && meta.samples[cls]) || [];
     for (const l of lenders) { if (list.length) break; list = (l.samples && l.samples[cls]) || []; }
-    out[cls] = await Promise.all(list.map(async (s) => ({ buf: await fetchDecode(lctx(), "/library/" + s.file), gain: s.gain || 0 })));
+    out[cls] = await load(list);
   }
-  lp.kitCache[kitId] = out;
+  lp.kitCache[key] = out;
   return out;
 }
+function playBuf(s, when, amp, pan = 0) {
+  const src = lp.ctx.createBufferSource(); src.buffer = s.buf;
+  const g = lp.ctx.createGain(); g.gain.value = amp;
+  let node = src.connect(g);
+  if (pan && lp.ctx.createStereoPanner) { const p = lp.ctx.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+  node.connect(lp.master); src.start(when);
+}
+function clapHit(kit, when, vel, i) {
+  // like the song: one take, and other hands a moment later (never the same take twice)
+  const list = kit.clap; if (!list || !list.length) return;
+  const k = i === undefined ? Math.floor(Math.random() * list.length) : i % list.length;
+  const s = list[k], amp = Math.pow(vel, 1.3) * Math.pow(10, (s.gain * 0.5) / 20);
+  playBuf(s, when, amp * 0.85, -0.25);
+  if (list.length > 1) playBuf(list[(k + 1) % list.length], when + 0.011, amp * 0.55, 0.3);
+}
 function hitSample(kit, cls, when, vel) {
+  if (cls === "clap") return clapHit(kit, when, vel);
   const list = kit[cls]; if (!list || !list.length) return;
   const s = list[Math.floor(Math.random() * list.length)];
-  const src = lp.ctx.createBufferSource(); src.buffer = s.buf;
-  const g = lp.ctx.createGain(); g.gain.value = Math.pow(vel, 1.3) * Math.pow(10, (s.gain * 0.5) / 20);
-  src.connect(g).connect(lp.master); src.start(when);
+  playBuf(s, when, Math.pow(vel, 1.3) * Math.pow(10, (s.gain * 0.5) / 20));
 }
 function stopPattern() {
-  if (lp.timer) clearInterval(lp.timer); lp.timer = null;
+  if (lp.timer) { clearInterval(lp.timer); clearTimeout(lp.timer); } lp.timer = null;
   if (lp.loop) { try { lp.loop.stop(); } catch { } lp.loop = null; }
   if (lp.btn) lp.btn.classList.remove("on"), (lp.btn.innerHTML = lp.btn._icon || ICON_PLAY);
   lp.btn = null;
 }
 function realKit(fam) { return fam && fam.kit && state.lib.kits.some((k) => k.id === fam.kit) ? fam.kit : state.lib.default_kit; }
 function libKitFor(fam) { const v = $("#lib-kit").value; return v === "auto" ? realKit(fam) : v; }
+function libClap(kitId) { return clapFor(kitId, $("#lib-clap").value); }
 function tempoMul() { return +$("#lib-tempo").value; }
 async function playPattern(btn, pattern, bpm, kitId) {
   if (lp.btn === btn) { stopPattern(); return; }
   stopPattern();
   lp.btn = btn; btn._icon = btn.innerHTML; btn.classList.add("on"); btn.innerHTML = ICON_PAUSE;
   const ctx = lctx();
-  const kit = await kitBuffers(kitId);
+  const kit = await kitBuffers(kitId, libClap(kitId));
   if (lp.btn !== btn) return;
   let next = ctx.currentTime + 0.08;
   const sched = () => {
@@ -1233,7 +1364,7 @@ function famCard(f, builtin = false) {
   card.append(h("div", { class: "fam-top" },
     h("div", {}, h("h3", {}, f.name), builtin ? h("div", { class: "desc" }, f.desc) : h("div", { class: "desc" }, `دف حقيقي · ${Math.round(f.bpm)} نبضة بالدقيقة${f.has_claps ? " · مع تصفيق" : ""}`)),
     h("div", { style: { display: "flex", gap: "6px" } },
-      ...["dum", "tak", "clap"].map((cls) => h("button", { class: "playbtn", title: { dum: "دم", tak: "تك", clap: "تصفيق" }[cls], onclick: async () => { lctx(); const kit = await kitBuffers(libKitFor(f)); hitSample(kit, cls, lp.ctx.currentTime + 0.01, 1); } }, { dum: "د", tak: "ت", clap: "👏" }[cls])))));
+      ...["dum", "tak", "clap"].map((cls) => h("button", { class: "playbtn", title: { dum: "دم", tak: "تك", clap: "تصفيق" }[cls], onclick: async () => { lctx(); const kid = libKitFor(f); const kit = await kitBuffers(kid, libClap(kid)); hitSample(kit, cls, lp.ctx.currentTime + 0.01, 1); } }, { dum: "د", tak: "ت", clap: "👏" }[cls])))));
   const chips = h("div", { class: "chips" });
   if (!builtin) chips.append(chip("", `${Math.round(bpm)} BPM`), chip("", FEEL_NAMES[f.feel] || ""), chip("طابع", CHAR_NAMES[f.character] || ""), chip("", f.has_claps ? "فيه تصفيق" : "بدون تصفيق"), chip("ضربات", strokes.toLocaleString("en")));
   else chips.append(chip("", FEEL_NAMES[f.feel] || ""), chip("", "يُعزف بدف حقيقي"));
@@ -1257,9 +1388,24 @@ function famCard(f, builtin = false) {
   }
   return card;
 }
+function clapCard(c) {
+  const once = h("button", { class: "playbtn", title: "تصفيقة وحدة", html: "👏" });
+  once.addEventListener("click", async () => { lctx(); const kit = await kitBuffers(state.lib.default_kit, c.id); clapHit(kit, lp.ctx.currentTime + 0.01, 1); });
+  const row = h("button", { class: "playbtn", title: "اسمع تصفيق متواصل", html: ICON_PLAY });
+  row.addEventListener("click", () => previewClaps(row, state.lib.default_kit, c.id));
+  const isDef = c.id === state.lib.default_clap;
+  return h("div", { class: "card fam clap-card" },
+    h("div", { class: "fam-top" },
+      h("div", {}, h("h3", {}, c.name), h("div", { class: "desc" }, c.desc || "")),
+      h("div", { style: { display: "flex", gap: "6px" } }, once, row)),
+    h("div", { class: "chips" }, chip("", `${c.samples.length} تصفيقات مسجّلة`), isDef ? chip("", "الأساسي") : null));
+}
 function renderLibrary() {
   if (!state.lib) return;
   if (!$("#lib-kit").options.length) kitOptions($("#lib-kit"), "auto", "دف كل إيقاع (حقيقي)");
+  if (!$("#lib-clap").options.length) clapOptions($("#lib-clap"), "auto", "تصفيق كل طقم");
+  const cg = $("#clap-grid"); cg.innerHTML = "";
+  for (const c of state.lib.claps || []) cg.append(clapCard(c));
   const fg = $("#fam-grid"); fg.innerHTML = "";
   for (const f of state.lib.families) fg.append(famCard(f));
   const bg = $("#builtin-grid"); bg.innerHTML = "";
@@ -1272,11 +1418,13 @@ $("#lib-tempo").addEventListener("input", (e) => {
   const v = +e.target.value; $("#lib-tempo-val").textContent = v === 1 ? "الأصلية" : `×${v.toFixed(2)}`;
 });
 $("#lib-kit").addEventListener("change", () => stopPattern());
+$("#lib-clap").addEventListener("change", () => stopPattern());
 $$(".pad").forEach((p) => p.addEventListener("pointerdown", () => padHit(p.dataset.cls)));
 async function padHit(cls) {
   lctx();
   const v = $("#lib-kit").value;
-  const kit = await kitBuffers(v === "auto" ? state.lib.default_kit : v);
+  const kid = v === "auto" ? state.lib.default_kit : v;
+  const kit = await kitBuffers(kid, libClap(kid));
   hitSample(kit, cls, lp.ctx.currentTime + 0.005, 1);
   const el = $(`.pad.${cls}`); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 90);
 }
