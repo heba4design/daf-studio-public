@@ -389,15 +389,22 @@ def process_buses(voc: np.ndarray, daf: np.ndarray, claps: np.ndarray,
     """
     voc = Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])(voc, SR)
     lv = lufs(voc)
-    ref = lv if lv > -60 else -20.0
-    info = {"vocals_lufs": round(lv, 1)}
+    daf, claps, info = balance_percussion(daf, claps, lv, balance)
+    return voc.astype(np.float32), daf, claps, {"vocals_lufs": round(lv, 1), **info}
+
+
+def balance_percussion(daf: np.ndarray, claps: np.ndarray, vocals_lufs: float,
+                       balance: dict | None = None) -> tuple[np.ndarray, np.ndarray, dict]:
+    """The daf and the claps set against the vocals' loudness (volume only)."""
+    ref = vocals_lufs if vocals_lufs > -60 else -20.0
+    info = {}
     for name, y in (("daf", daf), ("claps", claps)):
         ly = lufs(y)
         if ly > -60:
             g = 10 ** ((ref + (balance or DEFAULT_BALANCE).get(name, DEFAULT_BALANCE[name]) - ly) / 20)
             y *= g
         info[f"{name}_lufs"] = round(ly, 1)
-    return voc.astype(np.float32), daf.astype(np.float32), claps.astype(np.float32), info
+    return daf.astype(np.float32), claps.astype(np.float32), info
 
 
 def limit(x: np.ndarray, ceiling_db: float = -1.0, lookahead_ms: float = 3.0, release_ms: float = 90.0) -> np.ndarray:

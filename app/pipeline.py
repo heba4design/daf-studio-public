@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import time
 from pathlib import Path
 
@@ -145,6 +146,7 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
     p(0.93, "export")
     rd = job_dir / "render"
     rd.mkdir(exist_ok=True)
+    shutil.rmtree(rd / "trial", ignore_errors=True)  # a daf tried on the earlier version
     names = ("vocals", "daf", "claps") + (("lead", "back") if "lead" in out else ())
     for name in names:
         audio_io.save(rd / f"{name}.flac", out[name])
@@ -194,6 +196,37 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
     _write_json(rd / "result.json", result)
     p(1.0, "done")
     return result
+
+
+def render_trial(job_dir: Path, kit: str = "", family: str = "") -> dict:
+    """Another daf tried on the finished song, to compare with the current one while it plays:
+    the same song, cuts, voices and settings, with another daf sound (``kit``) and/or rhythm
+    (``family``). Only the daf and the claps are made (render/trial/), on the same time line, at
+    the volume the current daf has against the voice. Nothing of the current version changes."""
+    rd = job_dir / "render"
+    res = _read_json(rd / "result.json")
+    an = _read_json(job_dir / "analysis.json")
+    st = arranger.merged_settings(res.get("settings"))
+    st["kit"] = kit or res.get("kit") or "auto"
+    st["family"] = family or res.get("family") or "auto"
+    if st.get("beat_shift"):
+        an = shift_beats(an, int(st["beat_shift"]))
+    lib = library.load()
+    plan = arranger.make_plan(an, lib, st)
+    tl, _ = renderer.build_timeline(an, plan)
+    n_out = sf.info(str(rd / "daf.flac")).frames
+    daf, claps = renderer.render_percussion(tl, plan, lib, n_out)
+    lv = float((res.get("loudness") or {}).get("vocals_lufs", -20.0))
+    daf, claps, _ = renderer.balance_percussion(daf, claps, lv, plan.get("balance"))
+    td = rd / "trial"
+    td.mkdir(exist_ok=True)
+    audio_io.save(td / "daf.flac", daf)
+    audio_io.save(td / "claps.flac", claps)
+    info = {"kit": plan["kit"], "family": plan["family"], "family_name": plan["family_name"],
+            "clap_set": plan.get("clap_set"), "clap_name": plan.get("clap_name", ""),
+            "of": res.get("rendered_at"), "made": time.time()}
+    _write_json(td / "trial.json", info)
+    return info
 
 
 def add_voices(job_dir: Path, progress=None) -> dict:

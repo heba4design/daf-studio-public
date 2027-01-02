@@ -572,3 +572,14 @@ html[lang="en"] body { font-family: "IBM Plex Sans Arabic", "Segoe UI", system-u
   .card { padding: 16px; }
 }
 .res-sub { margin: 0; color: var(--muted); max-width: 760px; }
+
+/* try another daf beside the current one */
+.trial-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 14px; display: grid; gap: 8px; background: var(--card2, transparent); }
+.trial-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.trial-pick { display: grid; gap: 6px; }
+.trial-pick select { width: 100%; }
+.trial-kit { display: flex; gap: 6px; align-items: center; }
+.trial-kit select { flex: 1; min-width: 0; }
+.trial-ab { display: grid; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.trial-ab.hidden { display: none; }
+.trial-names { display: grid; gap: 2px; font-size: 13px; }

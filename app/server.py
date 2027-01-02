@@ -33,7 +33,7 @@ STATE = {"models": "loading", "gpu": None}
 
 ALLOWED_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mov", ".mkv", ".avi", ".wma", ".3gp"}
 FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|lead_voice\.flac|render/(vocals|lead|back|daf|claps)\.flac|"
-                            r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav)))$")
+                            r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav))|render/trial/(daf|claps)\.flac)$")
 
 
 def _preload() -> None:
@@ -217,6 +217,32 @@ def plan_preview(jid: str, payload: dict = Body(...)):
         return pipeline.plan_preview(d, st)
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+_trial_lock = threading.Lock()
+
+
+@app.post("/api/jobs/{jid}/trial")
+def trial(jid: str, payload: dict = Body(...)):
+    """Another daf (sound and/or rhythm) tried on the finished song, beside the current one."""
+    job = manager.get(jid)
+    if not job:
+        raise HTTPException(404, "العمل غير موجود")
+    d = config.JOBS_DIR / jid
+    if job.get("status") != "done" or not (d / "render" / "result.json").exists():
+        raise HTTPException(409, "الأغنية لسه ما خلصت")
+    lib = library.load()
+    kit, fam = str(payload.get("kit") or ""), str(payload.get("family") or "")
+    if kit and not library.kit_meta(lib, kit):
+        raise HTTPException(400, "صوت الدف هذا مو موجود")
+    if fam and not library.family(lib, fam):
+        raise HTTPException(400, "الإيقاع هذا مو موجود")
+    with _trial_lock:
+        try:
+            return pipeline.render_trial(d, kit, fam)
+        except Exception as e:  # noqa: BLE001
+            log.exception("trial failed")
+            raise HTTPException(500, "ما قدرت أجهّز التجربة") from e
 
 
 @app.post("/api/jobs/{jid}/word")
