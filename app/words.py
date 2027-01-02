@@ -8,8 +8,12 @@ Where the join lands on the beat matters for the daf:
   * "beat": the part taken out is a whole number of beats (widened or narrowed a little inside the
     quiet around the word), so the beat goes on without a stumble: the daf plays on, its bar just
     a few beats shorter.
-  * "exact": the word alone is taken out (widening it would eat a neighbouring word). The beat
-    breaks at the join, so the daf rests for the bars around it and comes back on the next bar.
+  * "exact": the word alone is taken out (widening it would eat a neighbouring word). The daf plays
+    on through the join: each stroke stays on its own moment of the song, the strokes inside the
+    removed part are left out, and none is played right on the join (no double stroke).
+
+A voice the user silences (the lead singer alone, or his group alone) keeps the song's time: that
+voice fades out and back in over the part, the other voice and the daf go on as they are.
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ HOP = 0.005          # seconds per envelope frame
 SOFT = {"short": 0.5, "auto": 1.0, "long": 2.5}
 MODES = ("beat", "exact")
 MAX_WORDS = 200
+VOICES = ("lead", "back")  # the lead singer, his group (the rest of the voice)
 
 
 def clean(words, duration: float) -> list[dict]:
@@ -75,6 +80,71 @@ def pieces(a: float, b: float, words: list[dict]) -> list[tuple[float, float, fl
     if b > cur + 1e-6:
         out.append((cur, b, fade))
     return [p for p in out if p[1] - p[0] > 1e-4]
+
+
+# ----------------------------------------------------------------------------- one voice silenced
+def clean_mutes(mutes, duration: float) -> list[dict]:
+    """The parts where the user silenced one voice: [{"t0", "t1", "voice": "lead"|"back", "fade"}],
+    inside the song, at least 50 ms, sorted; parts of the same voice that overlap become one."""
+    items: list[dict] = []
+    for m in (mutes if isinstance(mutes, list) else [])[:MAX_WORDS]:
+        try:
+            a, b = float(m["t0"]), float(m["t1"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (math.isfinite(a) and math.isfinite(b)) or m.get("voice") not in VOICES:
+            continue
+        a, b = max(0.0, min(a, b)), min(float(duration), max(a, b))
+        if b - a < 0.05:
+            continue
+        try:
+            fade = float(m.get("fade") or 0.03)
+        except (TypeError, ValueError):
+            fade = 0.03
+        fade = min(0.2, max(0.005, fade if math.isfinite(fade) else 0.03))
+        items.append({"t0": round(a, 4), "t1": round(b, 4), "voice": m["voice"], "fade": round(fade, 4)})
+    items.sort(key=lambda m: (m["voice"], m["t0"]))
+    out: list[dict] = []
+    for m in items:
+        if out and out[-1]["voice"] == m["voice"] and m["t0"] <= out[-1]["t1"]:
+            out[-1]["t1"] = max(out[-1]["t1"], m["t1"])
+        else:
+            out.append(m)
+    out.sort(key=lambda m: (m["t0"], m["voice"]))
+    return out
+
+
+def mute_weight(n: int, sr: int, mutes: list[dict], voice: str) -> np.ndarray:
+    """How much of ``voice`` is taken away at each sample (0 = kept, 1 = silent), with soft edges."""
+    w = np.zeros(n, np.float32)
+    for m in mutes:
+        if m["voice"] != voice:
+            continue
+        f = m["fade"]
+        i0, i1 = int(round((m["t0"] - f / 2) * sr)), int(round((m["t1"] + f / 2) * sr))
+        i0, i1 = max(0, i0), min(n, i1)
+        if i1 <= i0:
+            continue
+        seg = np.ones(i1 - i0, np.float32)
+        k = max(1, min(int(round(f * sr)), (i1 - i0) // 2))
+        ramp = np.sin(np.linspace(0, np.pi / 2, k, dtype=np.float32)) ** 2
+        seg[:k] = np.minimum(seg[:k], ramp)
+        seg[-k:] = np.minimum(seg[-k:], ramp[::-1])
+        w[i0:i1] = np.maximum(w[i0:i1], seg)
+    return w
+
+
+def apply_mutes(voc: np.ndarray, lead: np.ndarray, mutes: list[dict], sr: int) -> tuple[np.ndarray, np.ndarray]:
+    """The whole voice and the lead singer alone, with the user's silenced parts taken out. The
+    group is the rest of the voice, so silencing it leaves the lead singer alone there."""
+    if not mutes:
+        return voc, lead
+    n = voc.shape[1]
+    wl = mute_weight(n, sr, mutes, "lead")[None, :]
+    wb = mute_weight(n, sr, mutes, "back")[None, :]
+    back = voc - lead
+    lead2 = lead * (1.0 - wl)
+    return (lead2 + back * (1.0 - wb)).astype(np.float32), lead2.astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- finding the cut

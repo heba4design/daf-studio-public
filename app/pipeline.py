@@ -131,6 +131,7 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
     lib = library.load()
     p(0.78, "arrange")
     plan = arranger.make_plan(an, lib, st)
+    st["words"], st["mutes"] = plan["settings"]["words"], plan["settings"]["mutes"]  # as checked
     p(0.84, "render")
     voc_src = audio_io.load(job_dir / "vocals_src.flac")
     lead_src = None
@@ -138,6 +139,8 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
         lead_src = audio_io.load(job_dir / "lead_src.flac")
         n = voc_src.shape[1]
         lead_src = lead_src[:, :n] if lead_src.shape[1] >= n else np.pad(lead_src, ((0, 0), (0, n - lead_src.shape[1])))
+        # the parts where the user silenced the lead singer or his group (the song keeps its time)
+        voc_src, lead_src = wordcut.apply_mutes(voc_src, lead_src, plan["settings"].get("mutes") or [], config.SR)
     out = renderer.render(an, plan, voc_src, lib, gate=st.get("gate", True) is not False, lead_src=lead_src)
     p(0.93, "export")
     rd = job_dir / "render"
@@ -315,14 +318,48 @@ def refine_word(job_dir: Path, a: float, b: float, soft: str = "auto") -> dict:
     return wordcut.refine(wordcut.envelope(job_dir), wordcut.beat_list(an), a, b, soft, an["duration"])
 
 
+def lead_voice(job_dir: Path, gate: bool = True) -> bool:
+    """The lead singer alone, made exactly like voice.flac (same gate, filter and volume), saved as
+    lead_voice.flac: the editor plays the whole voice with the lead (or his group) taken out where
+    the user silenced it. False when the song has no lead singer apart."""
+    out = job_dir / "lead_voice.flac"
+    if out.exists():
+        return True
+    if not (job_dir / "lead_src.flac").exists():
+        return False
+    from pedalboard import HighpassFilter, Pedalboard
+
+    an = _read_json(job_dir / "analysis.json")
+    v = audio_io.load(job_dir / "vocals_src.flac")
+    lead = audio_io.load(job_dir / "lead_src.flac")
+    n = v.shape[1]
+    lead = lead[:, :n] if lead.shape[1] >= n else np.pad(lead, ((0, 0), (0, n - lead.shape[1])))
+    hp = Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])
+    if gate:
+        g = renderer.gate_envelope(an, n)[None, :]
+        v, lead = v * g, lead * g
+    v = hp(v.astype(np.float32), config.SR)
+    lead = hp(lead.astype(np.float32), config.SR)
+    loud = renderer.lufs(v)  # the same volume as voice.flac, so the group is voice - lead
+    gain = 10 ** (float(np.clip(-16.0 - loud, -12.0, 18.0)) / 20) if loud > -60 else 1.0
+    audio_io.save(out, np.clip(lead * gain, -1.0, 1.0).astype(np.float32), subtype="PCM_16")
+    return True
+
+
 def editor_files(job_dir: Path, gate: bool = True) -> dict:
     """What the editor needs: the voice in the song's own time (to draw it close up and to listen
-    to the joins) and the beats (drawn when zoomed in)."""
+    to the joins), the lead singer alone when the song has him apart, and the beats."""
     marking_files(job_dir, gate=gate)
     wordcut.envelope(job_dir)
     an = _read_json(job_dir / "analysis.json")
+    try:
+        # a lead singer with a group clear enough to tell apart (the same test as the mixer's two volumes)
+        two = arranger.two_voices(an) and lead_voice(job_dir, gate=gate)
+    except Exception as e:  # noqa: BLE001 - the editor still works without silencing one voice
+        log.warning("lead voice failed: %s", e)
+        two = False
     return {"beats": [round(float(x), 3) for x in wordcut.beat_list(an)], "meter": an.get("meter", 4),
-            "duration": an["duration"]}
+            "duration": an["duration"], "two_voices": two}
 
 
 def shift_beats(an: dict, shift: int) -> dict:

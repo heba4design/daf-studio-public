@@ -139,7 +139,7 @@ const state = {
   lib: null,
   settings: { mood: "auto", meter: "auto", style: "auto", claps: "auto", silence: "auto", variation: "soul", family: "auto", kit: "auto", clap_sound: "auto", intro: "auto", intro_bars: 2, mawwal: "silent", follow: "auto", edges: "trim", max_gap_seconds: 8, gate: true },
   quality: "hq", doublePass: false, file: null,
-  job: null, poll: null, overrides: {}, gains: { vocals: 0, lead: 0, back: 0, daf: 0, claps: 0 }, muted: {}, outPeaks: null,
+  job: null, poll: null, overrides: {}, gains: { vocals: 0, lead: 0, back: 0, daf: 0, claps: 0 }, muted: {}, outPeaks: null, mutes: [],
   player: null,
   // the user's own marks (song seconds) and what the daf would do with them (instant preview)
   markFirst: false, marks: [], words: [], plan: null, planError: null, srcPeaks: null, voice: null, cur: null, curBase: null,
@@ -611,12 +611,43 @@ class Player {
 
 // the marking page plays the singing voice alone (the music removed), in the song's own time
 class VoicePlayer {
-  constructor() { this.ctx = null; this.buf = null; this.src = null; this.playing = false; this.offset = 0; this.dur = 0; this.t0 = 0; }
-  async load(url) {
-    this.stop(); this.buf = null; this.dur = 0;
+  constructor() { this.ctx = null; this.buf = null; this.lead = null; this.mutes = []; this.srcs = []; this.playing = false; this.offset = 0; this.dur = 0; this.t0 = 0; }
+  async load(url, leadUrl) {
+    this.stop(); this.buf = null; this.lead = null; this.dur = 0;
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-    this.buf = await fetchDecode(this.ctx, url);
+    const [v, l] = await Promise.all([fetchDecode(this.ctx, url), leadUrl ? fetchDecode(this.ctx, leadUrl).catch(() => null) : null]);
+    this.buf = v; this.lead = l;
     this.dur = this.buf.duration;
+  }
+  // [from, from + len] of the voice from ``when``, with the user's silenced parts taken out: the whole
+  // voice times (1 - group taken) plus the lead alone times (group taken - lead taken), so silencing
+  // the lead leaves the group, and silencing the group leaves the lead
+  _start(when, from, len, gainNode) {
+    const out = gainNode || this.ctx.destination;
+    const s = this.ctx.createBufferSource(); s.buffer = this.buf;
+    const ms = (this.mutes || []).filter((m) => m.t1 + 0.1 > from && m.t0 - 0.1 < from + len);
+    if (!this.lead || !ms.length) { s.connect(out); s.start(when, from, len); return [s]; }
+    const l = this.ctx.createBufferSource(); l.buffer = this.lead;
+    const gv = this.ctx.createGain(), gl = this.ctx.createGain();
+    s.connect(gv); gv.connect(out); l.connect(gl); gl.connect(out);
+    const w = (tt, voice) => {
+      let x = 0;
+      for (const m of ms) if (m.voice === voice) {
+        const f = m.fade || 0.03;
+        x = Math.max(x, Math.max(0, Math.min(1, (tt - (m.t0 - f / 2)) / f, ((m.t1 + f / 2) - tt) / f)));
+      }
+      return x;
+    };
+    const pts = new Set([from, from + len]);
+    for (const m of ms) { const f = m.fade || 0.03; for (const p of [m.t0 - f / 2, m.t0 + f / 2, m.t1 - f / 2, m.t1 + f / 2]) if (p > from && p < from + len) pts.add(p); }
+    [...pts].sort((a, b) => a - b).forEach((p, i) => {
+      const at = when + (p - from), wb = w(p, "back"), wl = w(p, "lead");
+      if (i === 0) { gv.gain.setValueAtTime(1 - wb, at); gl.gain.setValueAtTime(wb - wl, at); }
+      else { gv.gain.linearRampToValueAtTime(1 - wb, at); gl.gain.linearRampToValueAtTime(wb - wl, at); }
+    });
+    s.start(when, from, len);
+    if (from < this.lead.duration - 0.01) l.start(when, from, Math.min(len, this.lead.duration - from));
+    return [s, l];
   }
   duration() { return this.dur || 0; }
   time() { return this.playing ? Math.min(this.duration(), this.ctx.currentTime - this.t0) : this.offset; }
@@ -626,13 +657,12 @@ class VoicePlayer {
     if (this.ctx.state === "suspended") this.ctx.resume();
     if (this.offset >= this.dur - 0.1) this.offset = 0; // played to its end: again from the start
     this.stopSource();
-    const when = this.ctx.currentTime + 0.03;
-    const s = this.ctx.createBufferSource(); s.buffer = this.buf; s.connect(this.ctx.destination);
-    s.start(when, Math.min(this.offset, this.dur - 0.01)); this.src = s;
+    const when = this.ctx.currentTime + 0.03, from = Math.min(this.offset, this.dur - 0.01);
+    this.srcs = this._start(when, from, this.dur - from);
     this.t0 = when - this.offset; this.playing = true;
   }
   pause() { if (!this.playing) return; this.offset = this.time(); this.stopSource(); this.playing = false; }
-  stopSource() { if (this.src) { try { this.src.stop(); } catch { } this.src = null; } }
+  stopSource() { for (const s of this.srcs) { try { s.stop(); } catch { } } this.srcs = []; }
   stop() { this.stopSource(); this.stopPreview(); this.playing = false; this.offset = 0; }
   seek(t) {
     t = Math.max(0, Math.min(this.duration() - 0.05, t));
@@ -656,12 +686,11 @@ class VoicePlayer {
     for (const p of parts) {
       const from = Math.max(0, p.from), to = Math.min(this.dur, p.to), len = to - from;
       if (len < 0.01) continue;
-      const s = this.ctx.createBufferSource(); s.buffer = this.buf;
-      const g = this.ctx.createGain(); s.connect(g); g.connect(this.ctx.destination);
+      const g = this.ctx.createGain(); g.connect(this.ctx.destination);
       const at = t0 + Math.max(0, p.at);
       if (p.in && p.in < len) g.gain.setValueCurveAtTime(curve(true), at, p.in);
       if (p.out && p.out < len) g.gain.setValueCurveAtTime(curve(false), at + len - p.out, p.out);
-      s.start(at, from, len); this.pv.push(s);
+      this.pv.push(...this._start(at, from, len, g));
     }
   }
   stopPreview() { for (const s of this.pv || []) { try { s.stop(); } catch { } } this.pv = []; }
@@ -856,6 +885,7 @@ function removeMarkAt(i) { edPush(); state.marks.splice(i, 1); marksChanged(); }
 function clearEditsIn(a, b) {
   edPush();
   state.words = state.words.filter((w) => w.t1 <= a + 1e-3 || w.t0 >= b - 1e-3);
+  state.mutes = cutOut(state.mutes, a, b);
   const out = [];
   for (const o of state.marks) {
     if (o.t1 <= a || o.t0 >= b) { out.push(o); continue; }
@@ -866,6 +896,16 @@ function clearEditsIn(a, b) {
   marksChanged();
 }
 function marksChanged() { editsChanged(); }
+// parts of a list of [t0, t1] items with [a, b] taken away (an item across an edge is cut there)
+function cutOut(list, a, b) {
+  const out = [];
+  for (const o of list || []) {
+    if (o.t1 <= a || o.t0 >= b) { out.push(o); continue; }
+    if (o.t0 < a) out.push(Object.assign({}, o, { t1: +a.toFixed(3) }));
+    if (o.t1 > b) out.push(Object.assign({}, o, { t0: +b.toFixed(3) }));
+  }
+  return out.filter((x) => x.t1 - x.t0 >= 0.05);
+}
 
 let _planTimer = null, _planSeq = 0;
 function schedulePlan() { clearTimeout(_planTimer); _planTimer = setTimeout(refreshPlan, 150); paintPending(); }
@@ -873,7 +913,7 @@ function schedulePlan() { clearTimeout(_planTimer); _planTimer = setTimeout(refr
 async function refreshPlan() {
   const job = state.job; if (!job) return;
   const seq = ++_planSeq;
-  const settings = Object.assign({}, state.cur || {}, { overrides: state.overrides || {}, marks: state.marks, words: state.words });
+  const settings = Object.assign({}, state.cur || {}, { overrides: state.overrides || {}, marks: state.marks, words: state.words, mutes: state.mutes });
   try {
     const plan = await api.post(`/api/jobs/${job.id}/plan`, { settings });
     if (seq !== _planSeq || state.job !== job) return;
@@ -896,7 +936,7 @@ function updateMarksPending() {
     else if (plan) {
       const intro = plan.intro_bars ? t` ومعها مقدمة دف (${barsWord(plan.intro_bars)})` : "";
       txt = t`المدة بعد الدف تقريباً ${fmt(plan.duration_out)}، والأصلية ${fmt(plan.duration)}${intro}`;
-      if (ED.mode === "before" && !state.marks.length && !state.words.length) txt += t(" · بدون تحديد: الموقع يقرر كل شي");
+      if (ED.mode === "before" && !state.marks.length && !state.words.length && !state.mutes.length) txt += t(" · بدون تحديد: الموقع يقرر كل شي");
       if (ED.mode === "after") txt += editsPending() ? t(" · فيه تعديلات ما تطبّقت") : t(" · كل التعديلات مطبّقة");
     }
     hint.textContent = txt;
@@ -950,6 +990,7 @@ const ED = { mode: "before", v0: 0, span: 0, sel: null, hover: null, drag: null,
   hist: [], redo: [], ver: 0, key: "", layer: null, layerKey: "", ovLayer: null, ovKey: "", busy: false, open: {} };
 const ED_MIN_SPAN = 1.5; // the closest view: about a second and a half across the page
 const WORD_COL = "#d9485f";
+const MUTE_COL = { lead: "#5b9be6", back: "#a77fe0" };
 const edDur = () => (state.voice && state.voice.dur) || (state.srcPeaks && state.srcPeaks.duration) || (state.job && state.job.duration) || 0;
 const fmtS = (s) => { if (!isFinite(s) || s < 0) s = 0; const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r.toFixed(1).padStart(4, "0")}`; };
 const secs = (s) => t`${s.toFixed(s < 10 ? 2 : 1)} ث`;
@@ -961,6 +1002,7 @@ async function openMarking(job) {
   state.job = job; state.cur = null; state.overrides = {};
   state.marks = ((job.settings && job.settings.marks) || []).map((m) => Object.assign({}, m));
   state.words = ((job.settings && job.settings.words) || []).map((w) => Object.assign({}, w));
+  state.mutes = ((job.settings && job.settings.mutes) || []).map((m) => Object.assign({}, m));
   state.plan = null; state.planError = null; state.srcPeaks = null; state.outPeaks = null;
   state.gains = Object.assign({ vocals: 0, lead: 0, back: 0, daf: 0, claps: 0 }, job.gains || {});
   $("#result-view").innerHTML = "";
@@ -974,7 +1016,7 @@ async function openEditor() {
   await enterEditor(job);
 }
 async function enterEditor(job) {
-  Object.assign(ED, { hist: [], redo: [], sel: null, hover: null, drag: null, mip: null, beats: [], v0: 0, span: 0, key: "", layerKey: "", ovKey: "", open: {} });
+  Object.assign(ED, { two: false, hist: [], redo: [], sel: null, hover: null, drag: null, mip: null, beats: [], v0: 0, span: 0, key: "", layerKey: "", ovKey: "", open: {} });
   ED.ver++;
   showView("mark-view"); window.scrollTo(0, 0);
   buildEditor(job);
@@ -987,6 +1029,8 @@ async function enterEditor(job) {
     const info = await api.post(`/api/jobs/${job.id}/editor`, {});
     if (state.job !== job) return;
     ED.beats = info.beats || [];
+    ED.two = !!info.two_voices;
+    renderMutesList(); paintSelbar();
   } catch (e) { toast(e.message, true); }
   if (!state.srcPeaks) { try { state.srcPeaks = await api.get(base + "peaks_src.json"); } catch (e) { toast(t("تعذّر رسم الموجة: ") + e.message, true); } }
   if (state.job !== job) return;
@@ -995,7 +1039,8 @@ async function enterEditor(job) {
   refreshPlan();
   state.voice = state.voice || new VoicePlayer();
   try {
-    await state.voice.load(base + "voice.flac?v=" + Date.now());
+    await state.voice.load(base + "voice.flac?v=" + Date.now(), ED.two ? base + "lead_voice.flac?v=" + Date.now() : null);
+    state.voice.mutes = state.mutes;
     if (state.job !== job) return;
     ED.mip = edMipmap(state.voice.buf); ED.ver++;
     $("#tb-dur").textContent = fmt(state.voice.duration());
@@ -1039,7 +1084,10 @@ function buildEditor(job) {
         h("div", { class: "words-panel" },
           h("div", { class: "card-head sub" }, h("h3", {}, t("الكلمات المحذوفة"), " ", h("span", { class: "muted", id: "words-n" }, "")),
             h("span", { class: "muted" }, t("تنشال مع وقتها من كل الأصوات، والدف يتوزع من جديد"))),
-          h("div", { class: "marks-list", id: "words-list" })),
+          h("div", { class: "marks-list", id: "words-list" }),
+          h("div", { class: "card-head sub mutes-head" }, h("h3", {}, t("صوت واحد مشال"), " ", h("span", { class: "muted", id: "mutes-n" }, "")),
+            h("span", { class: "muted" }, t("المنشد بس أو الفرقة بس، والوقت والدف يبقون"))),
+          h("div", { class: "marks-list", id: "mutes-list" })),
         marksPanel()),
       h("div", { class: "mark-go" }, go, h("span", { class: "muted", id: "mk-go-hint" }, ""))));
   edBind();
@@ -1048,6 +1096,8 @@ function edLegend() {
   return h("div", { class: "legend" },
     h("span", { style: `--c:${LEVEL_HEX[2]}` }, t("الشريط فوق = شدّة الدف")),
     h("span", { style: `--c:${WORD_COL}` }, t("كلمة محذوفة")),
+    h("span", { style: `--c:${MUTE_COL.lead}` }, t("المنشد مشال")),
+    h("span", { style: `--c:${MUTE_COL.back}` }, t("الفرقة مشالة")),
     h("span", { style: "--c:rgba(230,107,88,.6)" }, t("مخطط بالأحمر = مقصوص")),
     ...Object.values(MARK_KINDS).map((k) => h("span", { style: `--c:${k.color}` }, t`تحديدك: ${k.label}`)),
     h("span", { style: "--c:rgba(150,150,150,.8)" }, t("الخطوط الرفيعة = النبضات (عند التكبير)")));
@@ -1055,7 +1105,7 @@ function edLegend() {
 async function continueAfterMarks(job, btn) {
   btn.disabled = true;
   try {
-    const j = await api.post(`/api/jobs/${job.id}/render`, { settings: { marks: state.marks, words: state.words }, gains: state.gains });
+    const j = await api.post(`/api/jobs/${job.id}/render`, { settings: { marks: state.marks, words: state.words, mutes: state.mutes }, gains: state.gains });
     showProgress(Object.assign({}, job, j, { step: "arrange", mark_first: true }));
     watchJob(job.id);
   } catch (e) { btn.disabled = false; toast(e.message, true); }
@@ -1169,7 +1219,8 @@ function paintSelbar() {
   const [a, b] = s;
   const bars = state.plan && state.plan.bars ? state.plan.bars.filter((r) => r[1] > a + 1e-3 && r[0] < b - 1e-3) : [];
   const anyCut = bars.some((r) => !r[2]);
-  const mine = state.marks.some((m) => m.t1 > a + 1e-3 && m.t0 < b - 1e-3) || state.words.some((w) => w.t1 > a + 1e-3 && w.t0 < b - 1e-3);
+  const over = (o) => o.t1 > a + 1e-3 && o.t0 < b - 1e-3;
+  const mine = state.marks.some(over) || state.words.some(over) || state.mutes.some(over);
   const done = () => { ED.sel = null; paintSelbar(); };
   const barAct = (kind) => () => { const [x, y] = snapToBars(a, b); addMark(kind, x, y); done(); };
   bar.innerHTML = "";
@@ -1179,6 +1230,8 @@ function paintSelbar() {
     h("button", { type: "button", class: "btn small", onclick: () => state.voice && state.voice.playRange(a, b) }, svgIcon("play"), h("span", {}, t("اسمع"))),
     h("button", { type: "button", class: "btn small primary", disabled: ED.busy, onclick: () => addWord(a, b) },
       svgIcon("trash"), h("span", {}, ED.busy ? t("يجهّز القص…") : t("احذف الكلمة"))),
+    ED.two ? h("button", { type: "button", class: "btn small", title: t("صوت المنشد يختفي هنا، والفرقة والدف يكملون والوقت يبقى"), onclick: () => { addMute("lead", a, b); done(); } }, t("🎤 شيل المنشد بس")) : null,
+    ED.two ? h("button", { type: "button", class: "btn small", title: t("صوت الفرقة يختفي هنا، والمنشد والدف يكملون والوقت يبقى"), onclick: () => { addMute("back", a, b); done(); } }, t("👥 شيل الفرقة بس")) : null,
     h("span", { class: "ed-sep" }),
     h("button", { type: "button", class: "btn small", title: t("يتقرّب لأقرب مازورة"), onclick: barAct("cut") }, t("✂ قص الجزء")),
     h("button", { type: "button", class: "btn small", title: t("يتقرّب لأقرب مازورة"), onclick: barAct("silent") }, t("🔇 سكّت الدف هنا")),
@@ -1215,6 +1268,44 @@ async function setWordSoft(w, soft) {
   } catch (e) { toast(e.message, true); }
 }
 function removeWord(w) { const i = state.words.indexOf(w); if (i < 0) return; edPush(); state.words.splice(i, 1); editsChanged(); }
+
+// ---------------------------------------------------------------- one voice silenced (the time stays)
+function addMute(voice, a, b) {
+  edPush();
+  let m = { t0: +a.toFixed(3), t1: +b.toFixed(3), voice, fade: 0.03 };
+  const rest = [];
+  for (const o of state.mutes) { // the same voice silenced next to it: one part
+    if (o.voice === voice && o.t1 >= m.t0 && o.t0 <= m.t1) m = Object.assign({}, m, { t0: Math.min(m.t0, o.t0), t1: Math.max(m.t1, o.t1) });
+    else rest.push(o);
+  }
+  state.mutes = rest.concat([m]).sort((p, q) => p.t0 - q.t0 || (p.voice < q.voice ? -1 : 1));
+  editsChanged();
+}
+function removeMute(m) { const i = state.mutes.indexOf(m); if (i < 0) return; edPush(); state.mutes.splice(i, 1); editsChanged(); }
+function renderMutesList() {
+  const box = $("#mutes-list"); if (!box) return;
+  const n = $("#mutes-n"); if (n) n.textContent = state.mutes.length ? `(${state.mutes.length})` : "";
+  box.innerHTML = "";
+  if (!ED.two && !state.mutes.length) {
+    box.append(h("div", { class: "muted mini" }, t("ما فيه صوتين مفصولين (منشد وفرقة) في هذي الأغنية، فما يمدي يتشال واحد منهم بس.")));
+    return;
+  }
+  if (!state.mutes.length) {
+    box.append(h("div", { class: "muted mini" }, t("حدّد جزء على الموجة واضغط «شيل المنشد بس» أو «شيل الفرقة بس».")));
+    return;
+  }
+  for (const m of state.mutes) {
+    const row = h("div", { class: "mark-item word-item", style: `--c:${MUTE_COL[m.voice]}` },
+      h("span", { class: "sw" }),
+      h("span", { class: "word-main" },
+        h("b", { dir: "ltr" }, `${fmtS(m.t0)} – ${fmtS(m.t1)}`), " ", h("span", { class: "muted" }, secs(m.t1 - m.t0)), " ",
+        h("span", { class: "wbadge good" }, m.voice === "lead" ? t("🎤 المنشد مشال") : t("👥 الفرقة مشالة"))),
+      h("button", { type: "button", class: "icon-btn", title: t("اسمع"), "aria-label": t("اسمع"), onclick: () => state.voice && state.voice.playRange(m.t0 - 1.5, m.t1 + 1.5) }, svgIcon("play")),
+      h("button", { type: "button", class: "btn small ghost", onclick: () => removeMute(m) }, t("رجّعه")));
+    row.addEventListener("click", (e) => { if (!e.target.closest("button")) edShow(m.t0, m.t1); });
+    box.append(row);
+  }
+}
 function renderWordsList() {
   const box = $("#words-list"); if (!box) return;
   const n = $("#words-n"); if (n) n.textContent = state.words.length ? `(${state.words.length})` : "";
@@ -1237,8 +1328,8 @@ function renderWordsList() {
         h("b", { dir: "ltr" }, `${fmtS(w.t0)} – ${fmtS(w.t1)}`), " ", h("span", { class: "muted" }, secs(w.t1 - w.t0)), " ",
         h("span", { class: "wbadge " + (w.mode === "beat" ? "good" : "warn"), title: w.mode === "beat"
           ? t("الجزء المحذوف صار نبضات كاملة، فالدف يكمل بدون ما يتعثر")
-          : t("الكلمة انحذفت بالضبط؛ توسيعها كان بياكل من كلمة جنبها، فالدف يوقف في مازورتها ويرجع بعدها") },
-        w.mode === "beat" ? t("على النبض · الدف يكمل") : t("قص دقيق · الدف يوقف لحظة")),
+          : t("الكلمة انحذفت بالضبط؛ توسيعها كان بياكل من كلمة جنبها. الدف يكمل، وضرباته تبقى على مكانها من الأغنية") },
+        w.mode === "beat" ? t("على النبض · الدف يكمل") : t("قص دقيق · الدف يكمل")),
         " ", moreBtn),
       h("button", { type: "button", class: "icon-btn", title: t("اسمع الدمج"), "aria-label": t("اسمع الدمج"), onclick: () => state.voice && state.voice.previewJoin(w.t0, w.t1, w.fade) }, svgIcon("play")),
       h("button", { type: "button", class: "btn small ghost", onclick: () => removeWord(w) }, t("رجّعها")));
@@ -1248,13 +1339,15 @@ function renderWordsList() {
 }
 
 // ---------------------------------------------------------------- undo / redo
-const edSnap = () => JSON.stringify({ marks: state.marks, words: state.words });
+const edSnap = () => JSON.stringify({ marks: state.marks, words: state.words, mutes: state.mutes });
 function edPush() { ED.hist.push(edSnap()); if (ED.hist.length > 200) ED.hist.shift(); ED.redo = []; paintUndo(); }
-function edRestore(s) { const o = JSON.parse(s); state.marks = o.marks || []; state.words = o.words || []; ED.sel = null; paintSelbar(); editsChanged(); }
+function edRestore(s) { const o = JSON.parse(s); state.marks = o.marks || []; state.words = o.words || []; state.mutes = o.mutes || []; ED.sel = null; paintSelbar(); editsChanged(); }
 function edUndo() { if (!ED.hist.length) return; ED.redo.push(edSnap()); edRestore(ED.hist.pop()); }
 function edRedo() { if (!ED.redo.length) return; ED.hist.push(edSnap()); edRestore(ED.redo.pop()); }
 function paintUndo() { const u = $("#ed-undo"), r = $("#ed-redo"); if (u) u.disabled = !ED.hist.length; if (r) r.disabled = !ED.redo.length; }
-function editsChanged() { renderMarksList(); renderWordsList(); ED.ver++; paintUndo(); updateMarksPending(); schedulePlan(); paintEditsSummary(); }
+// the voice in the editor plays with the silenced parts taken out (again from where it is, when playing)
+function edVoiceMutes() { const v = state.voice; if (!v) return; v.mutes = state.mutes; if (v.playing) v.seek(v.time()); }
+function editsChanged() { renderMarksList(); renderWordsList(); renderMutesList(); edVoiceMutes(); ED.ver++; paintUndo(); updateMarksPending(); schedulePlan(); paintEditsSummary(); }
 
 // ---------------------------------------------------------------- drawing
 function edMipmap(buf) {
@@ -1337,6 +1430,13 @@ function edLayer(w, hgt, dpr) {
     g.fillRect(x0, top, 1.5 * dpr, bot - top); g.fillRect(x0 + ww - 1.5 * dpr, top, 1.5 * dpr, bot - top);
     if (ww > 70 * dpr) g.fillText(t("🗑 محذوفة"), x0 + ww / 2, top + 14 * dpr);
   }
+  for (const m of state.mutes) { // one voice silenced
+    if (!vis(m.t0, m.t1)) continue;
+    const x0 = X(m.t0), ww = Math.max(2, X(m.t1) - x0), col = MUTE_COL[m.voice];
+    g.fillStyle = col + "2a"; g.fillRect(x0, top, ww, bot - top);
+    g.fillStyle = col; g.fillRect(x0, hgt - 11 * dpr, ww, 6 * dpr);
+    if (ww > 90 * dpr) g.fillText(m.voice === "lead" ? t("🎤 المنشد مشال") : t("👥 الفرقة مشالة"), x0 + ww / 2, bot - 4 * dpr);
+  }
   const perc = ED.mode === "after" && state.job && state.job.analysis && state.job.analysis.perc_runs;
   for (const [a, b, st] of perc || []) {
     if (!st || !vis(a, b)) continue;
@@ -1361,6 +1461,7 @@ function edOverview(dpr, now) {
     for (const m of state.marks) { const k = MARK_KINDS[m.kind]; if (k) { g.fillStyle = k.color; g.fillRect(X(m.t0), H - 4 * dpr, Math.max(2, X(m.t1) - X(m.t0)), 3 * dpr); } }
     g.fillStyle = WORD_COL;
     for (const wd of state.words) g.fillRect(X(wd.t0) - dpr, 0, Math.max(3 * dpr, X(wd.t1) - X(wd.t0)), H);
+    for (const m of state.mutes) { g.fillStyle = MUTE_COL[m.voice]; g.fillRect(X(m.t0), 0, Math.max(2 * dpr, X(m.t1) - X(m.t0)), 4 * dpr); }
     ED.ovLayer = l; ED.ovKey = skey;
   }
   const g = c.getContext("2d");
@@ -1407,14 +1508,15 @@ function edFrame(p, now) {
 function editsCard() {
   const open = h("button", { type: "button", class: "btn primary", onclick: openEditor }, svgIcon("edit"), h("span", {}, t("افتح المحرر")));
   return h("div", { class: "card ed-sum" },
-    h("div", { class: "card-head" }, h("h2", {}, t("التعديل")), h("span", { class: "muted" }, t("حذف كلمات، وقص أجزاء، وتسكيت الدف"))),
+    h("div", { class: "card-head" }, h("h2", {}, t("التعديل")), h("span", { class: "muted" }, t("حذف كلمات، وشيل المنشد أو الفرقة، وقص أجزاء، وتسكيت الدف"))),
     h("div", { class: "ed-sum-row" },
       h("div", { class: "ed-sum-txt" }, h("span", { id: "ed-sum-txt" }, ""), h("span", { class: "pending hidden", id: "ed-sum-pend" }, t("فيه تعديلات ما تطبّقت"))),
       open));
 }
 function editsPending() {
   const st = (state.job && state.job.result && state.job.result.settings) || {};
-  return JSON.stringify(st.marks || []) !== JSON.stringify(state.marks || []) || JSON.stringify(st.words || []) !== JSON.stringify(state.words || []);
+  return JSON.stringify(st.marks || []) !== JSON.stringify(state.marks || []) || JSON.stringify(st.words || []) !== JSON.stringify(state.words || [])
+    || JSON.stringify(st.mutes || []) !== JSON.stringify(state.mutes || []);
 }
 function paintEditsSummary() {
   const el = $("#ed-sum-txt"); if (!el) return;
@@ -1425,6 +1527,9 @@ function paintEditsSummary() {
   if (cut >= 0.05) parts.push(t`قص ${Math.max(1, Math.round(cut))} ث`);
   if (sil >= 0.05) parts.push(t`تسكيت دف ${Math.max(1, Math.round(sil))} ث`);
   if (keep >= 0.05) parts.push(t`رجّعت ${Math.max(1, Math.round(keep))} ث`);
+  const mu = (v) => state.mutes.filter((m) => m.voice === v).reduce((s, m) => s + m.t1 - m.t0, 0);
+  if (mu("lead") >= 0.05) parts.push(t`المنشد مشال ${Math.max(1, Math.round(mu("lead")))} ث`);
+  if (mu("back") >= 0.05) parts.push(t`الفرقة مشالة ${Math.max(1, Math.round(mu("back")))} ث`);
   el.textContent = parts.length ? parts.join(" · ") : t("ما فيه تعديلات للحين.");
   const p = $("#ed-sum-pend"); if (p) p.classList.toggle("hidden", !editsPending());
 }
@@ -1449,6 +1554,7 @@ async function openResult(job) {
   state.overrides = Object.assign({}, (job.result && job.result.settings && job.result.settings.overrides) || {});
   state.marks = ((job.result && job.result.settings && job.result.settings.marks) || []).map((m) => Object.assign({}, m));
   state.words = ((job.result && job.result.settings && job.result.settings.words) || []).map((w) => Object.assign({}, w));
+  state.mutes = ((job.result && job.result.settings && job.result.settings.mutes) || []).map((m) => Object.assign({}, m));
   state.plan = null; state.planError = null; state.outPeaks = null;
   state.voiceCheck = null; state.voicesNew = false;
   state.muted = {};
@@ -1754,7 +1860,9 @@ function paintPending() {
   const n = Object.keys(state.overrides || {}).length;
   const applied = (job && job.result && job.result.settings && job.result.settings.marks) || [];
   const appliedWords = (job && job.result && job.result.settings && job.result.settings.words) || [];
+  const appliedMutes = (job && job.result && job.result.settings && job.result.settings.mutes) || [];
   const any = n > 0 || JSON.stringify(applied) !== JSON.stringify(state.marks || []) || JSON.stringify(appliedWords) !== JSON.stringify(state.words || [])
+    || JSON.stringify(appliedMutes) !== JSON.stringify(state.mutes || [])
     || (!!state.cur && !!state.curBase && JSON.stringify(state.cur) !== state.curBase);
   const p = $("#pending");
   if (p) { p.textContent = n ? t`${n} تعديل على المقاطع ينتظر «طبّق التوزيع»` : t("فيه تغييرات تنتظر «طبّق التوزيع»"); p.classList.toggle("hidden", !any); }
@@ -1860,7 +1968,7 @@ function arrangePane(job) {
     }
     bar.classList.remove("hidden");
     try {
-      const settings = Object.assign({}, cur, { overrides: state.overrides, marks: state.marks, words: state.words });
+      const settings = Object.assign({}, cur, { overrides: state.overrides, marks: state.marks, words: state.words, mutes: state.mutes });
       await api.post(`/api/jobs/${job.id}/render`, { settings, gains: state.gains });
       state.onRerenderTick = (j) => { $("div", bar).style.width = Math.round(((j.progress - 0.75) / 0.25) * 100) + "%"; };
       watchJob(job.id, async (j, err) => {
@@ -1872,6 +1980,7 @@ function arrangePane(job) {
         state.overrides = Object.assign({}, (j.result.settings && j.result.settings.overrides) || {});
         state.marks = ((j.result.settings && j.result.settings.marks) || []).map((m) => Object.assign({}, m));
         state.words = ((j.result.settings && j.result.settings.words) || []).map((w) => Object.assign({}, w));
+        state.mutes = ((j.result.settings && j.result.settings.mutes) || []).map((m) => Object.assign({}, m));
         state.plan = null; state.planError = null; state.voicesNew = false;
         foldVoiceGain(j);
         const keep = state.player ? state.player.time() : 0;

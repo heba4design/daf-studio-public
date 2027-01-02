@@ -32,7 +32,7 @@ manager = jobs.JobManager()
 STATE = {"models": "loading", "gpu": None}
 
 ALLOWED_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mov", ".mkv", ".avi", ".wma", ".3gp"}
-FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|render/(vocals|lead|back|daf|claps)\.flac|"
+FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|lead_voice\.flac|render/(vocals|lead|back|daf|claps)\.flac|"
                             r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav)))$")
 
 

@@ -45,11 +45,14 @@ def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
         beats_rel = [x - b["t0"] for x in b["beats"]]
         parts = [(b["t0"], b["t1"], 0.0)]
         full = len(beats_rel)  # a bar made shorter by a removed word keeps its pattern's length
+        src_time = False
         if words:
             parts = wordcut.pieces(b["t0"], b["t1"], words)
             if not parts:
                 continue  # the whole bar was inside a removed word
             if len(parts) > 1 or parts[0][0] > b["t0"] or parts[0][1] < b["t1"]:
+                # a word cut off the beat: the strokes keep their own moments of the song
+                src_time = any(w["mode"] == "exact" and w["t1"] > b["t0"] and w["t0"] < b["t1"] for w in words)
                 beats_rel, off = [], 0.0
                 for p0, p1, _ in parts:
                     beats_rel += [off + x - p0 for x in b["beats"] if p0 - 1e-6 <= x < p1 - 1e-6]
@@ -59,6 +62,8 @@ def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
                 beats_rel = beats_rel or [0.0]
         tl.append({"src": pb["i"], "src_t0": b["t0"], "src_t1": b["t1"], "t0": cur, "L": L,
                    "beats_rel": beats_rel, "meter_full": full, "pieces": parts,
+                   **({"src_time": True, "src_beats": [x - b["t0"] for x in b["beats"]], "src_L": b["t1"] - b["t0"]}
+                      if src_time else {}),
                    "level": pb["level"], "claps": pb["claps"],
                    "fill": pb["fill"], "role": pb["role"], "section": pb["section"],
                    "variant": pb.get("variant", 0), "ppos": pb.get("ppos", 0), "busy": pb.get("busy", False)})
@@ -163,9 +168,42 @@ def _place(buf: np.ndarray, sample: np.ndarray, t: float, amp: float, pan: float
         buf[:, a:a + n] += amp * y[:, skip:skip + n]
 
 
+JOIN_GUARD = 0.07  # no stroke this soon after a join: the stroke before it would sound doubled
+
+
+def _src_hit_time(bar: dict, step: float, steps: int) -> float | None:
+    """A bar with a word cut off the beat: the step's moment in the song's own bar, then where that
+    moment went (None inside the removed word, or right after the join)."""
+    sb = list(bar["src_beats"]) or [0.0]
+    nb, Ls = len(sb), bar["src_L"]
+    pos = step / (steps / 4) * (nb / 4)
+    k = int(math.floor(pos))
+    edges = sb + [Ls]
+    if k < 0:
+        s = pos * (edges[1] - edges[0])
+    elif k >= nb:
+        s = Ls + (pos - nb) * (edges[-1] - edges[-2])
+    else:
+        s = edges[k] + (pos - k) * (edges[k + 1] - edges[k])
+    src = bar["src_t0"] + s
+    pieces = bar["pieces"]
+    off = 0.0
+    for i, (p0, p1, _) in enumerate(pieces):
+        first_edge = i == 0 and p0 <= bar["src_t0"] + 1e-6
+        last_edge = i == len(pieces) - 1 and p1 >= bar["src_t1"] - 1e-6
+        if (p0 - 1e-6 <= src < p1) or (first_edge and src < p0) or (last_edge and src >= p1):
+            if i > 0 and src - p0 < JOIN_GUARD:
+                return None
+            return bar["t0"] + off + (src - p0)
+        off += p1 - p0
+    return None
+
+
 def _hit_time(bar: dict, step: float, steps: int) -> float | None:
     """When a step of the pattern falls in this bar. A bar a removed word made a few beats shorter
     plays the pattern up to where it ends (None for the steps past it)."""
+    if bar.get("src_time"):
+        return _src_hit_time(bar, step, steps)
     nb = len(bar["beats_rel"])
     meter = max(nb, int(bar.get("meter_full") or nb))
     pos = step / (steps / 4) * (meter / 4)

@@ -47,6 +47,7 @@ DEFAULTS = {
     "overrides": {},      # section id -> {"level": int, "claps": bool, "gap": "fill"|"trim"}
     "marks": [],          # the user's own marks, in source seconds: [{"t0", "t1", "kind": "cut"|"keep"|"silent"}]
     "words": [],          # words the user took out, in source seconds: [{"t0", "t1", "mode": "beat"|"exact", "fade", "soft"}]
+    "mutes": [],          # one voice silenced, in source seconds: [{"t0", "t1", "voice": "lead"|"back", "fade"}]
 }
 
 
@@ -655,16 +656,11 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             s["user_silent_seconds"] = round(sum(span(i) for i in idx if plan_bars[i].get("user_silent") and plan_bars[i]["keep"]), 2)
             if any(plan_bars[i]["keep"] and plan_bars[i]["claps"] for i in idx) != s.get("claps"):
                 s["claps"] = any(plan_bars[i]["keep"] and plan_bars[i]["claps"] for i in idx)
-    # a word taken out where the beat cannot go on ("exact"): the daf rests in the bars around the
-    # join and comes back on the next bar. A word cut on the beat changes nothing here: its bar is
-    # only made shorter when the song is put together.
+    # removed words change nothing here: their bars are only made shorter when the song is put
+    # together, and the daf plays on through them (see renderer.build_timeline)
     words = wordcut.clean(st.get("words"), dur)
     st["words"] = words
-    for w in words:
-        for pb in plan_bars:
-            b = bars[pb["i"]]
-            if w["mode"] == "exact" and pb["keep"] and b["t1"] > w["t0"] and b["t0"] < w["t1"]:
-                pb.update(level=0, claps=False, fill=False, word_rest=True)
+    st["mutes"] = wordcut.clean_mutes(st.get("mutes"), dur)
     if words and not any(pb["keep"] and min(bars[pb["i"]]["t1"], dur) > max(bars[pb["i"]]["t0"], 0.0) + 0.05
                    and wordcut.pieces(max(bars[pb["i"]]["t0"], 0.0), min(bars[pb["i"]]["t1"], dur), words)
                    for pb in plan_bars):
@@ -744,7 +740,7 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             "edge_trimmed_seconds": round(edge_cut, 1),
             "user_cut_seconds": round(user["cut"], 1), "user_keep_seconds": round(user["keep"], 1),
             "user_silent_seconds": round(user["silent"], 1), "marks": len(marks),
-            "words": len(words), "words_seconds": round(wordcut.total(words), 1),
+            "words": len(words), "words_seconds": round(wordcut.total(words), 1), "mutes": len(st["mutes"]),
             "bars_kept": len(kept), "bars_total": sum(1 for b in bars if b["t0"] < dur - 0.05),
         },
     }
