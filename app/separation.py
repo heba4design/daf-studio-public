@@ -3,6 +3,8 @@
 * Vocals   -> MelBand-Roformer (Kimberley Jensen), the best open vocal model
               (vocals SDR ~12.6 dB). Fallback / fast mode: Demucs htdemucs.
 * Drums    -> Demucs htdemucs_ft (drums SDR ~10 dB), used to isolate daf + claps.
+* Lead     -> BS-Roformer karaoke: the lead singer apart from the group (chorus) behind him,
+              so the daf can follow who sings and the user can set each voice's volume.
 
 Models are loaded once and kept on the GPU between jobs.
 """
@@ -21,8 +23,12 @@ from . import config
 log = logging.getLogger("daf.separation")
 
 VOCAL_MODEL_HQ = "vocals_mel_band_roformer.ckpt"
+# the lead singer apart from the group singing behind him (BS-Roformer karaoke by anvuew, ~204 MB):
+# the most accurate open model for this (lead SDR ~10.2 dB on the MVSEP karaoke test)
+LEAD_MODEL = "bs_roformer_karaoke_anvuew.ckpt"
 _LOCK = threading.RLock()
 _vocal_sep = {"name": None, "obj": None}
+_lead_sep = {"obj": None}
 _demucs = {}
 
 ProgressFn = Callable[[float], None] | None
@@ -72,6 +78,45 @@ def _vocal_separator(model: str):
         sep.load_model(model_filename=model)
         _vocal_sep.update(name=model, obj=sep)
     return _vocal_sep["obj"]
+
+
+def _lead_separator():
+    from audio_separator.separator import Separator
+
+    if _lead_sep["obj"] is None:
+        sep = Separator(
+            log_level=logging.WARNING,
+            model_file_dir=str(config.MODELS_DIR / "audio-separator"),
+            output_dir=str(config.CACHE_DIR / "separator-tmp"),
+            sample_rate=config.SR,
+            use_autocast=device() == "cuda",
+            normalization_threshold=1.0,
+            # 2 overlapping windows instead of 4: twice as fast, the same result (checked on real songs)
+            mdxc_params={"segment_size": 256, "override_model_segment_size": False, "batch_size": None,
+                         "overlap": 2, "pitch_shift": 0},
+        )
+        sep.load_model(model_filename=LEAD_MODEL)
+        _lead_sep["obj"] = sep
+    return _lead_sep["obj"]
+
+
+def separate_lead(voc: np.ndarray, progress: ProgressFn = None) -> np.ndarray:
+    """The lead singer alone, (2, n) float32, out of the separated vocals ``voc`` (2, n).
+
+    The group singing behind him (chorus) is the exact rest: ``voc - lead``."""
+    voc = np.ascontiguousarray(voc, dtype=np.float32)
+    with _LOCK:
+        sep = _lead_separator()
+        from audio_separator.separator.architectures import mdxc_separator
+
+        with _tqdm_progress(mdxc_separator, progress, 0.0, 1.0):
+            out = sep.separate_numpy(voc.T, config.SR)
+        key = next(k for k in out if "vocal" in k.lower())
+        lead = np.asarray(out[key], dtype=np.float32).T
+        n = voc.shape[1]
+        lead = lead[:, :n] if lead.shape[1] >= n else np.pad(lead, ((0, 0), (0, n - lead.shape[1])))
+        _free_gpu()
+    return lead.astype(np.float32)
 
 
 def _demucs_model(name: str):

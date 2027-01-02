@@ -52,10 +52,32 @@ $Titles = @(
     "تثبيت بايثون",
     "تثبيت PyTorch، وهذي أطول خطوة",
     "تثبيت باقي المكتبات",
-    "تنزيل نماذج الذكاء الاصطناعي (تقريباً 1.3 جيجا)",
+    "تنزيل نماذج الذكاء الاصطناعي (تقريباً 1.6 جيجا)",
     "إنشاء أيقونة «استوديو الدف»",
     "تنظيف الملفات المؤقتة"
 )
+
+# shown before the install starts: the install button works only after the box under it is ticked
+$NoticeText = @"
+تنبيه مهم قبل التثبيت
+
+١. البرنامج دف وتصفيق فقط: يشيل الموسيقى من الأغنية، ويحط بدالها ضربات دف وتصفيق أيادي حقيقية، بدون أي آلة ثانية، وبدون جلاجل، وبدون أي صوت مصنّع بالكمبيوتر.
+
+٢. البرنامج يشتغل بالذكاء الاصطناعي، فممكن يصير فيه أخطاء أو تبقى بقايا موسيقى خفيفة. وكل شخص مرجعه أذنه: إذا سمع أي أثر لموسيقى، فالأولى يترك المقطع أو يقصّه.
+
+٣. نيّة ناشر البرنامج الإفادة: إن الناس يستبدلون الأغاني اللي فيها موسيقى في الأعراس والاحتفالات بدف حلال.
+
+٤. حكم الدف والتصفيق: جاء في الحديث «فصلُ ما بين الحرام والحلال الدف والصوت» في إعلان النكاح (رواه الترمذي وحسّنه)، وضُرب الدف في بيت النبي صلى الله عليه وسلم يوم العيد (رواه البخاري ومسلم). ودف النساء في العرس مستحب عند جمهور الفقهاء، واختلفوا فيه للرجال وفي غير العرس:
+- الشيخ ابن عثيمين: ينهى الرجال عن الدف، وقال في التصفيق في الحفلات إن تركه أولى وأحسن، لكنه ليس بحرام.
+- اللجنة الدائمة للإفتاء: الدف إنما يجوز للنساء في حفل الزواج، أما الرجال فلا يجوز لهم.
+وما وجدنا عند أحد من العلماء المذكورين إباحة الدف في كل وقت. التفاصيل والمصادر في صفحة «عن الموقع» داخل البرنامج، والفتوى يُرجع فيها لأهل العلم.
+
+٥. إضافة الدف ما تخلي سماع الأغنية حلال. فيه أغاني كلماتها تخالف الدين: حلف بغير الله، أو كلمات شركية، أو معتقدات خاطئة مثل التنجيم والأبراج وقراءة الفنجان. فالانتباه للكلمات لازم، والأغنية اللي كلماتها مخالفة تُترك ولو صار معها دف.
+
+٦. الاستخدام شخصي فقط، ونشر أي أغنية صادرة من البرنامج ممنوع تماماً: لا رفع على المنصات، ولا مشاركة عامة، ولا بيع.
+
+٧. ناشر البرنامج بريء الذمة من كل شخص يستخدمه بطريقة محرّمة، والمسؤولية على من يستخدمه. والغرض الأكبر منه الإفادة.
+"@
 
 # ============================================================================ the work (second thread)
 $Worker = {
@@ -197,14 +219,43 @@ namespace DafStudio {
         void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
     }
 
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    interface IPropertyStore {
+        void GetCount(out uint cProps);
+        void GetAt(uint iProp, out PropKey pkey);
+        void GetValue(ref PropKey key, out PropVar pv);
+        void SetValue(ref PropKey key, ref PropVar pv);
+        void Commit();
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropKey { public Guid fmtid; public uint pid; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PropVar { public ushort vt; public ushort r1; public ushort r2; public ushort r3; public IntPtr p; public IntPtr p2; }
+
     public static class Shortcut {
-        public static void Create(string lnk, string target, string workDir, string icon, string description, int showCmd) {
+        public static void Create(string lnk, string target, string args, string workDir, string icon, string description, int showCmd, string appId) {
             IShellLinkW link = (IShellLinkW)new ShellLink();
             link.SetPath(target);
+            if (!string.IsNullOrEmpty(args)) { link.SetArguments(args); }
             link.SetWorkingDirectory(workDir);
             if (!string.IsNullOrEmpty(icon)) { link.SetIconLocation(icon, 0); }
             link.SetDescription(description);
             link.SetShowCmd(showCmd);
+            if (!string.IsNullOrEmpty(appId)) {
+                try {  // System.AppUserModel.ID: the taskbar groups the program's window with this icon
+                    IPropertyStore store = (IPropertyStore)link;
+                    PropKey key = new PropKey();
+                    key.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+                    key.pid = 5;
+                    PropVar v = new PropVar();
+                    v.vt = 31;  // VT_LPWSTR
+                    v.p = Marshal.StringToCoTaskMemUni(appId);
+                    try { store.SetValue(ref key, ref v); store.Commit(); }
+                    finally { Marshal.FreeCoTaskMem(v.p); }
+                } catch { }
+            }
             ((IPersistFile)link).Save(lnk, true);
         }
 
@@ -336,7 +387,9 @@ namespace DafStudio {
             # (through IShellLinkW: WScript.Shell cannot save an Arabic file name when Windows is set to English)
             $dirs = @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs"))
             if ($P.ShortcutDir) { $dirs = @($P.ShortcutDir) }
-            $target = Join-Path $P.InstallDir "START.bat"
+            $target, $targs, $show = (Join-Path $P.InstallDir "START.bat"), "", 7
+            $pyw = Join-Path $P.Venv "Scripts\pythonw.exe"
+            if (Test-Path -LiteralPath $pyw) { $target, $targs, $show = $pyw, "-m app.desktop", 1 }
             $icon = Join-Path $P.InstallDir "installer\daf.ico"
             if (-not (Test-Path -LiteralPath $icon)) { $icon = "" }
             if (-not ("DafStudio.Shortcut" -as [type])) { Add-Type -TypeDefinition $LinkCode }
@@ -346,7 +399,7 @@ namespace DafStudio {
                 try {
                     New-Item -ItemType Directory -Force -Path $d | Out-Null
                     $lnk = Join-Path $d "استوديو الدف.lnk"
-                    [DafStudio.Shortcut]::Create($lnk, $target, $P.InstallDir, $icon, "استوديو الدف", 7)
+                    [DafStudio.Shortcut]::Create($lnk, $target, $targs, $P.InstallDir, $icon, "استوديو الدف", $show, "DafStudio.App")
                     if (Test-Path -LiteralPath $lnk) { $made++; Log "shortcut: $lnk" }
                 } catch { Log ("shortcut failed in {0}: {1}" -f $d, $_.Exception.Message) }
             }
@@ -451,6 +504,32 @@ for ($k = 0; $k -lt $Titles.Count; $k++) {
     $StepLabels[$k].ForeColor = $cMuted
 }
 
+$tNotice = New-Object System.Windows.Forms.TextBox
+$tNotice.Multiline = $true
+$tNotice.ReadOnly = $true
+$tNotice.ScrollBars = "Vertical"
+$tNotice.RightToLeft = [System.Windows.Forms.RightToLeft]::Yes
+$tNotice.Location = New-Object System.Drawing.Point(24, 148)
+$tNotice.Size = New-Object System.Drawing.Size(592, 300)
+$tNotice.BackColor = [System.Drawing.Color]::FromArgb(36, 30, 23)
+$tNotice.ForeColor = $cText
+$tNotice.BorderStyle = "FixedSingle"
+$tNotice.Font = New-Object System.Drawing.Font("Segoe UI", 10)
+$tNotice.Text = ($NoticeText.Trim() -replace "`r?`n", "`r`n")
+$tNotice.TabStop = $false
+$form.Controls.Add($tNotice)
+
+$cAgree = New-Object System.Windows.Forms.CheckBox
+$cAgree.Text = "قرأت التنبيه، وألتزم إن الاستخدام شخصي وما أنشر أي أغنية صادرة من البرنامج"
+$cAgree.Location = New-Object System.Drawing.Point(24, 458)
+$cAgree.Size = New-Object System.Drawing.Size(592, 48)
+$cAgree.ForeColor = $cText
+$cAgree.BackColor = [System.Drawing.Color]::Transparent
+$cAgree.Font = New-Object System.Drawing.Font("Segoe UI", 10.5, [System.Drawing.FontStyle]::Bold)
+$cAgree.Cursor = [System.Windows.Forms.Cursors]::Hand
+$form.Controls.Add($cAgree)
+foreach ($l in $StepLabels) { $l.Visible = $false }
+
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Location = New-Object System.Drawing.Point(24, 430)
 $bar.Size = New-Object System.Drawing.Size(592, 12)
@@ -471,6 +550,15 @@ $bRetry = New-Button "حاول مرة ثانية" 24 170 $true
 $bLog = New-Button "افتح السجل" 206 130 $false
 $bClose = New-Button "إغلاق" 486 130 $false
 $bOpen.Visible = $false; $bRetry.Visible = $false; $bLog.Visible = $false
+$bar.Visible = $false; $lStatus.Visible = $false; $lDetail.Visible = $false
+# the install button looks off (not gold) until the notice is agreed to
+function Paint-Start {
+    $bStart.Enabled = $cAgree.Checked
+    if ($cAgree.Checked) { $bStart.BackColor = $cGold; $bStart.ForeColor = [System.Drawing.Color]::FromArgb(16, 13, 10) }
+    else { $bStart.BackColor = [System.Drawing.Color]::FromArgb(60, 50, 38); $bStart.ForeColor = $cMuted }
+}
+Paint-Start
+$cAgree.Add_CheckedChanged({ Paint-Start })
 
 $sync = [hashtable]::Synchronized(@{ Step = -1; StartAt = 0; Finished = $false; Result = ""; ErrorMsg = ""; Detail = "";
                                      Cancel = $false; Proc = $null; Note = ""; Index = ""; NoIcon = $false; StepStart = [DateTime]::Now })
@@ -533,6 +621,9 @@ function Start-Install([int]$from) {
     $script:handle = $script:ps.BeginInvoke()
     $script:running = $true
     $bStart.Visible = $false; $bRetry.Visible = $false; $bLog.Visible = $false
+    $tNotice.Visible = $false; $cAgree.Visible = $false
+    foreach ($l in $StepLabels) { $l.Visible = $true }
+    $bar.Visible = $true; $lStatus.Visible = $true; $lDetail.Visible = $true
     $lStatus.ForeColor = $cText
     Show-Steps
     $timer.Start()
@@ -588,7 +679,9 @@ $bStart.Add_Click({ Start-Install 0 })
 $bRetry.Add_Click({ Start-Install ([Math]::Max(0, [int]$sync.Step)) })
 $bLog.Add_Click({ if (Test-Path -LiteralPath $P.LogFile) { Start-Process notepad.exe -ArgumentList ('"' + $P.LogFile + '"') } })
 $bOpen.Add_Click({
-    Start-Process -FilePath (Join-Path $InstallDir "START.bat") -WorkingDirectory $InstallDir -WindowStyle Minimized
+    $pyw = Join-Path $P.Venv "Scripts\pythonw.exe"
+    if (Test-Path -LiteralPath $pyw) { Start-Process -FilePath $pyw -ArgumentList "-m", "app.desktop" -WorkingDirectory $InstallDir }
+    else { Start-Process -FilePath (Join-Path $InstallDir "START.bat") -WorkingDirectory $InstallDir -WindowStyle Minimized }
     $form.Close()
 })
 $bClose.Add_Click({ $form.Close() })
@@ -608,6 +701,8 @@ $form.Add_FormClosing({
 
 $form.Add_Shown({
     $form.Activate()
+    $tNotice.Select(0, 0)
+    $form.ActiveControl = $cAgree
     if ($Auto) {
         $form.TopMost = $true
         if ($Snapshot) { Start-Sleep -Milliseconds 700; [System.Windows.Forms.Application]::DoEvents() }  # after the fade-in

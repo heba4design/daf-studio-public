@@ -9,6 +9,7 @@ import scipy.ndimage as ndi
 from pedalboard import HighpassFilter, Pedalboard
 
 from . import arranger, config, groove, kits, library
+from . import words as wordcut
 
 SR = config.SR
 LEVEL_GAIN = {1: 0.72, 2: 0.86, 3: 1.0}  # a steady daf: calm is sparser, not much quieter
@@ -21,6 +22,8 @@ def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
     bars = an["bars"]
     meter = an["meter"]
     kept = [pb for pb in plan["bars"] if pb["keep"]]
+    # words the user took out: a bar loses the part of the word inside it (and the beats there)
+    words = wordcut.clean((plan.get("settings") or {}).get("words"), an["duration"])
     tl: list[dict] = []
     cur = 0.0
     # the added daf intro goes right before the song (after a clip opening the user chose to keep)
@@ -39,8 +42,24 @@ def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
                 cur += L
         b = bars[pb["i"]]
         L = b["t1"] - b["t0"]
+        beats_rel = [x - b["t0"] for x in b["beats"]]
+        parts = [(b["t0"], b["t1"], 0.0)]
+        full = len(beats_rel)  # a bar made shorter by a removed word keeps its pattern's length
+        if words:
+            parts = wordcut.pieces(b["t0"], b["t1"], words)
+            if not parts:
+                continue  # the whole bar was inside a removed word
+            if len(parts) > 1 or parts[0][0] > b["t0"] or parts[0][1] < b["t1"]:
+                beats_rel, off = [], 0.0
+                for p0, p1, _ in parts:
+                    beats_rel += [off + x - p0 for x in b["beats"] if p0 - 1e-6 <= x < p1 - 1e-6]
+                    off += p1 - p0
+                L = off
+                full = max(len(b["beats"]), 1)
+                beats_rel = beats_rel or [0.0]
         tl.append({"src": pb["i"], "src_t0": b["t0"], "src_t1": b["t1"], "t0": cur, "L": L,
-                   "beats_rel": [x - b["t0"] for x in b["beats"]], "level": pb["level"], "claps": pb["claps"],
+                   "beats_rel": beats_rel, "meter_full": full, "pieces": parts,
+                   "level": pb["level"], "claps": pb["claps"],
                    "fill": pb["fill"], "role": pb["role"], "section": pb["section"],
                    "variant": pb.get("variant", 0), "ppos": pb.get("ppos", 0), "busy": pb.get("busy", False)})
         cur += L
@@ -49,15 +68,19 @@ def build_timeline(an: dict, plan: dict) -> tuple[list[dict], float]:
 
 
 def source_to_output_map(tl: list[dict]) -> list[list[float]]:
-    """[[src_t0, src_t1, out_t0], ...] contiguous runs (for video cutting and the UI)."""
+    """[[src_t0, src_t1, out_t0], ...] contiguous runs (for video cutting and the UI). A run that
+    starts where a removed word ends carries a 4th value: the crossfade (seconds) of that join."""
     runs: list[list[float]] = []
     for bar in tl:
         if bar["src"] is None:
             continue
-        if runs and abs(runs[-1][1] - bar["src_t0"]) < 1e-6:
-            runs[-1][1] = bar["src_t1"]
-        else:
-            runs.append([bar["src_t0"], bar["src_t1"], bar["t0"]])
+        o = bar["t0"]
+        for p0, p1, fade in bar.get("pieces") or [(bar["src_t0"], bar["src_t1"], 0.0)]:
+            if runs and abs(runs[-1][1] - p0) < 1e-6:
+                runs[-1][1] = p1
+            else:
+                runs.append([p0, p1, o] + ([round(float(fade), 4)] if fade > 0 and runs else []))
+            o += p1 - p0
     return runs
 
 
@@ -81,23 +104,41 @@ def gate_envelope(an: dict, n: int) -> np.ndarray:
 
 
 def assemble_vocals(voc: np.ndarray, an: dict, tl: list[dict], n_out: int, gate: bool = True) -> np.ndarray:
+    return assemble_runs(voc, an, source_to_output_map(tl), n_out, gate=gate)
+
+
+def assemble_runs(voc: np.ndarray, an: dict, runs: list, n_out: int, gate: bool = True) -> np.ndarray:
+    """The voice on the new song's time line: ``runs`` = [[src_t0, src_t1, out_t0(, crossfade)], ...].
+    Where a removed word was, the two sides overlap in an equal-power crossfade centred on the join;
+    any other cut fades out and in over 12 ms."""
     v = voc * gate_envelope(an, voc.shape[1])[None, :] if gate else voc
     out = np.zeros((2, n_out), np.float32)
-    runs = source_to_output_map(tl)
     fade = int(0.012 * SR)
-    for idx, (a, b, o) in enumerate(runs):
-        sa, sb, oa = int(round(a * SR)), int(round(b * SR)), int(round(o * SR))
-        seg = np.zeros((2, sb - sa), np.float32)
+    xf = [float(r[3]) if len(r) > 3 else 0.0 for r in runs]
+    for idx, r in enumerate(runs):
+        a, b, o = r[0], r[1], r[2]
+        xin = xf[idx]
+        xout = xf[idx + 1] if idx + 1 < len(runs) else 0.0
+        sa, sb = int(round((a - xin / 2) * SR)), int(round((b + xout / 2) * SR))
+        oa = int(round((o - xin / 2) * SR))
+        seg = np.zeros((2, max(0, sb - sa)), np.float32)
         lo, hi = max(sa, 0), min(sb, v.shape[1])
         if hi > lo:
             seg[:, lo - sa: hi - sa] = v[:, lo:hi]
-        if idx > 0 and seg.shape[1] > 2 * fade:
+        nin, nout = int(round(xin * SR)), int(round(xout * SR))
+        if nin and seg.shape[1] > nin + nout:
+            seg[:, :nin] *= np.sin(np.linspace(0, np.pi / 2, nin))
+        elif idx > 0 and seg.shape[1] > 2 * fade:
             seg[:, :fade] *= np.linspace(0, 1, fade)
-        if idx < len(runs) - 1 and seg.shape[1] > 2 * fade:
+        if nout and seg.shape[1] > nin + nout:
+            seg[:, -nout:] *= np.cos(np.linspace(0, np.pi / 2, nout))
+        elif idx < len(runs) - 1 and seg.shape[1] > 2 * fade:
             seg[:, -fade:] *= np.linspace(1, 0, fade)
-        end = min(n_out, oa + seg.shape[1])
+        skip = max(0, -oa)
+        oa = max(0, oa)
+        end = min(n_out, oa + seg.shape[1] - skip)
         if end > oa:
-            out[:, oa:end] += seg[:, : end - oa]
+            out[:, oa:end] += seg[:, skip: skip + end - oa]
     return out
 
 
@@ -122,11 +163,18 @@ def _place(buf: np.ndarray, sample: np.ndarray, t: float, amp: float, pan: float
         buf[:, a:a + n] += amp * y[:, skip:skip + n]
 
 
-def _hit_time(bar: dict, step: float, steps: int) -> float:
-    meter = len(bar["beats_rel"])
+def _hit_time(bar: dict, step: float, steps: int) -> float | None:
+    """When a step of the pattern falls in this bar. A bar a removed word made a few beats shorter
+    plays the pattern up to where it ends (None for the steps past it)."""
+    nb = len(bar["beats_rel"])
+    meter = max(nb, int(bar.get("meter_full") or nb))
     pos = step / (steps / 4) * (meter / 4)
     k = int(math.floor(pos))
     frac = pos - k
+    if nb < meter:
+        if k >= nb:
+            return None
+        meter = nb
     edges = list(bar["beats_rel"]) + [bar["L"]]
     if k < 0:
         return bar["t0"] + pos * (edges[1] - edges[0])
@@ -243,6 +291,8 @@ def render_percussion(tl: list[dict], plan: dict, lib: dict, n_out: int, seed: i
             if not kit[cls]:
                 continue  # no real recording of this stroke: it is left out, never made up
             t = _hit_time(bar, step + off * 0.8, steps)
+            if t is None:
+                continue
             jitter = float(np.clip(rng.normal(0, 0.002), -0.005, 0.005))
             if step == 0 and cls == "dum":
                 jitter *= 0.4
@@ -333,11 +383,17 @@ def limit(x: np.ndarray, ceiling_db: float = -1.0, lookahead_ms: float = 3.0, re
 
 
 def master(voc: np.ndarray, daf: np.ndarray, claps: np.ndarray, gains_db: dict | None = None,
-           target_lufs: float = -14.0) -> np.ndarray:
-    g = {"vocals": 0.0, "daf": 0.0, "claps": 0.0}
-    g.update(gains_db or {})
+           target_lufs: float = -14.0, lead: np.ndarray | None = None, back: np.ndarray | None = None) -> np.ndarray:
+    """The final mix with the user's volumes (dB; -60 or lower = removed). With the ``lead`` singer and
+    his group (``back``) apart, each has its own volume (``vocals`` then sets both)."""
+    g = {"vocals": 0.0, "lead": 0.0, "back": 0.0, "daf": 0.0, "claps": 0.0}
+    g.update({k: float(v) for k, v in (gains_db or {}).items() if k in g})
     lin = {k: (0.0 if v <= -60 else 10 ** (v / 20)) for k, v in g.items()}
-    mix = voc * lin["vocals"] + daf * lin["daf"] + claps * lin["claps"]
+    if lead is not None and back is not None:
+        voice = (lead * lin["lead"] + back * lin["back"]) * lin["vocals"]
+    else:
+        voice = voc * lin["vocals"]
+    mix = voice + daf * lin["daf"] + claps * lin["claps"]
     if not np.any(mix):
         return mix.astype(np.float32)
     loud = lufs(mix)
@@ -346,12 +402,28 @@ def master(voc: np.ndarray, daf: np.ndarray, claps: np.ndarray, gains_db: dict |
     return limit(mix.astype(np.float32), -1.0)
 
 
-def render(an: dict, plan: dict, vocals_src: np.ndarray, lib: dict, gate: bool = True) -> dict:
+def lead_for_result(lead_src: np.ndarray, an: dict, runs: list, n_out: int, gate: bool = True) -> np.ndarray:
+    """The lead singer alone on a finished song's time line (its stored ``runs``), made exactly as
+    render() makes it: the same cuts, fades, gate and high-pass as the vocals, so the group is
+    simply vocals - lead. The daf and the claps are not touched."""
+    lead = assemble_runs(lead_src, an, runs, n_out, gate=gate)
+    return Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])(lead, SR).astype(np.float32)
+
+
+def render(an: dict, plan: dict, vocals_src: np.ndarray, lib: dict, gate: bool = True,
+           lead_src: np.ndarray | None = None) -> dict:
+    """The new song. With ``lead_src`` (the lead singer alone, in the song's own time) the result
+    also has the lead and his group (the rest of the voice) apart: ``vocals = lead + back``."""
     tl, total = build_timeline(an, plan)
     n_out = int(math.ceil((total + TAIL_SECONDS) * SR))
     voc = assemble_vocals(vocals_src, an, tl, n_out, gate=gate)
+    lead = assemble_vocals(lead_src, an, tl, n_out, gate=gate) if lead_src is not None else None
     daf, claps = render_percussion(tl, plan, lib, n_out)
     voc, daf, claps, info = process_buses(voc, daf, claps, plan.get("balance"))
-    # trim trailing silence after the tail
-    return {"timeline": tl, "duration": total, "vocals": voc, "daf": daf, "claps": claps,
-            "runs": source_to_output_map(tl), "loudness": info}
+    out = {"timeline": tl, "duration": total, "vocals": voc, "daf": daf, "claps": claps,
+           "runs": source_to_output_map(tl), "loudness": info}
+    if lead is not None:
+        lead = Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])(lead, SR).astype(np.float32)  # as the vocals
+        out["lead"] = lead
+        out["back"] = (voc - lead).astype(np.float32)
+    return out

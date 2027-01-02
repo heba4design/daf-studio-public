@@ -10,9 +10,10 @@ import numpy as np
 import soundfile as sf
 
 from . import analysis, arranger, audio_io, config, library, renderer, separation
+from . import words as wordcut
 
 log = logging.getLogger("daf.pipeline")
-ENGINE = 6  # 3 = natural daf + groove match; 4 = follows the original's rhythm; 5 = calm songs, half time, clip edges; 6 = the daf has soul (phrased variations)
+ENGINE = 7  # 3 = natural daf + groove match; 4 = follows the original's rhythm; 5 = calm songs, half time, clip edges; 6 = the daf has soul (phrased variations); 7 = the lead singer and his group apart, changes only where a sung line ends
 
 
 def _write_json(path: Path, obj) -> None:
@@ -44,9 +45,9 @@ def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = F
     if not voc_p.exists():
         p(0.03, "separate")
         t = time.time()
-        voc, inst = separation.separate_vocals(mix, quality, progress=lambda f: p(0.03 + 0.5 * f, "separate"))
+        voc, inst = separation.separate_vocals(mix, quality, progress=lambda f: p(0.03 + 0.44 * f, "separate"))
         if double_pass:
-            p(0.53, "clean")
+            p(0.47, "clean")
             voc2, rest = separation.separate_vocals(voc, quality)
             meta["second_pass_removed_db"] = round(10 * np.log10((np.mean(rest**2) + 1e-12) / (np.mean(voc**2) + 1e-12)), 1)
             voc, inst = voc2, inst + rest
@@ -55,6 +56,26 @@ def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = F
         audio_io.save(inst_p, inst)
     else:
         voc, inst = audio_io.load(voc_p), audio_io.load(inst_p)
+
+    # the lead singer apart from the group behind him (who sings decides how strong the daf is, and
+    # each voice gets its own volume). Optional: without it the daf follows the song's sections.
+    lead_p = job_dir / "lead_src.flac"
+    lead = None
+    if lead_p.exists():
+        lead = audio_io.load(lead_p)
+    elif quality != "fast":
+        p(0.5, "voices")
+        t = time.time()
+        try:
+            lead = separation.separate_lead(voc, progress=lambda f: p(0.5 + 0.06 * f, "voices"))
+            audio_io.save(lead_p, lead)
+            meta["voices_seconds"] = round(time.time() - t, 1)
+        except Exception as e:  # noqa: BLE001 - optional: everything works without it
+            log.warning("lead / group separation failed: %s", e)
+            lead = None
+    if lead is not None and lead.shape[1] != voc.shape[1]:
+        n = voc.shape[1]
+        lead = lead[:, :n] if lead.shape[1] >= n else np.pad(lead, ((0, 0), (0, n - lead.shape[1])))
 
     an_p = job_dir / "analysis.json"
     if not an_p.exists():
@@ -71,7 +92,8 @@ def prepare(job_dir: Path, src: Path, quality: str = "hq", double_pass: bool = F
             except Exception as e:  # noqa: BLE001 - optional: the analysis works without it
                 log.warning("percussion separation failed: %s", e)
                 drums = None
-        an = analysis.analyze(mix, voc, inst, progress=lambda f: p(0.6 + 0.15 * f, "analyze"), drums=drums, meter=meter)
+        an = analysis.analyze(mix, voc, inst, progress=lambda f: p(0.6 + 0.15 * f, "analyze"), drums=drums, meter=meter,
+                              lead=lead)
         # leftover music inside the silences (before gating), relative to the singing
         leak = _leak_db(voc, an)
         an["leak_db"] = leak
@@ -111,13 +133,22 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
     plan = arranger.make_plan(an, lib, st)
     p(0.84, "render")
     voc_src = audio_io.load(job_dir / "vocals_src.flac")
-    out = renderer.render(an, plan, voc_src, lib, gate=st.get("gate", True) is not False)
+    lead_src = None
+    if (job_dir / "lead_src.flac").exists():  # the lead singer apart from his group: a volume for each
+        lead_src = audio_io.load(job_dir / "lead_src.flac")
+        n = voc_src.shape[1]
+        lead_src = lead_src[:, :n] if lead_src.shape[1] >= n else np.pad(lead_src, ((0, 0), (0, n - lead_src.shape[1])))
+    out = renderer.render(an, plan, voc_src, lib, gate=st.get("gate", True) is not False, lead_src=lead_src)
     p(0.93, "export")
     rd = job_dir / "render"
     rd.mkdir(exist_ok=True)
-    for name in ("vocals", "daf", "claps"):
+    names = ("vocals", "daf", "claps") + (("lead", "back") if "lead" in out else ())
+    for name in names:
         audio_io.save(rd / f"{name}.flac", out[name])
-    mix = renderer.master(out["vocals"], out["daf"], out["claps"], gains)
+    if "lead" not in out:
+        for name in ("lead", "back"):  # stems of an earlier render
+            (rd / f"{name}.flac").unlink(missing_ok=True)
+    mix = renderer.master(out["vocals"], out["daf"], out["claps"], gains, lead=out.get("lead"), back=out.get("back"))
     audio_io.save(rd / "mix.wav", mix, subtype="PCM_16")
     audio_io.encode_mp3(rd / "mix.wav", rd / "mix.mp3")
     peaks = {
@@ -153,12 +184,52 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
         "bars_out": [{"t0": round(b["t0"], 3), "L": round(b["L"], 3), "level": b["level"], "claps": b["claps"],
                       "fill": b["fill"]} for b in tl],
         "rendered_at": time.time(), "gains": gains or {}, "engine": ENGINE,
+        "voices": "lead" in out, "by_voice": arranger.voices_split(an) is not None,
     }
     if meta.get("has_video"):
         result["video_ready"] = False
     _write_json(rd / "result.json", result)
     p(1.0, "done")
     return result
+
+
+def add_voices(job_dir: Path, progress=None) -> dict:
+    """The lead singer apart from his group, for a song made before they were apart. Runs by itself
+    when such a song opens: the separation on the song's voice, who sings in each bar (kept for the
+    next arrangement), and the two voices of the finished song for the mixer. The daf, the claps
+    and the cuts stay exactly as they are. Returns {"two": the song has two voices}."""
+    p = progress or (lambda frac, step: None)
+    voc = audio_io.load(job_dir / "vocals_src.flac")
+    lead_p = job_dir / "lead_src.flac"
+    if lead_p.exists():
+        lead = audio_io.load(lead_p)
+    else:
+        p(0.1, "voices")
+        lead = separation.separate_lead(voc, progress=lambda f: p(0.1 + 0.7 * f, "voices"))
+        audio_io.save(lead_p, lead)
+    n = voc.shape[1]
+    lead = lead[:, :n] if lead.shape[1] >= n else np.pad(lead, ((0, 0), (0, n - lead.shape[1])))
+    an_p = job_dir / "analysis.json"
+    an = _read_json(an_p)
+    if not an.get("voices"):
+        p(0.85, "voices")
+        analysis.measure_voices(voc, lead, an)
+        _write_json(an_p, an)
+    rd = job_dir / "render"
+    res_p = rd / "result.json"
+    if res_p.exists() and (rd / "vocals.flac").exists():
+        res = _read_json(res_p)
+        st = res.get("settings") or {}
+        if st.get("beat_shift"):
+            an = shift_beats(an, int(st["beat_shift"]))
+        voc_out = audio_io.load(rd / "vocals.flac")
+        lead_out = renderer.lead_for_result(lead, an, res["runs"], voc_out.shape[1], gate=st.get("gate", True) is not False)
+        audio_io.save(rd / "lead.flac", lead_out)
+        audio_io.save(rd / "back.flac", (voc_out - lead_out).astype(np.float32))
+        res["voices"] = True
+        _write_json(res_p, res)
+    p(1.0, "done")
+    return {"two": arranger.two_voices(an)}
 
 
 def voice(job_dir: Path, gate: bool = True, save: bool = False) -> np.ndarray:
@@ -217,6 +288,7 @@ def plan_preview(job_dir: Path, settings: dict | None = None) -> dict:
         an = shift_beats(an, int(st["beat_shift"]))
     plan = arranger.make_plan(an, library.load(), st)
     dur = an["duration"]
+    words = plan["settings"].get("words") or []
     bars, total = [], 0.0
     for pb in plan["bars"]:
         b = an["bars"][pb["i"]]
@@ -225,7 +297,7 @@ def plan_preview(job_dir: Path, settings: dict | None = None) -> dict:
             continue
         bars.append([round(a, 3), round(z, 3), int(bool(pb["keep"])), int(pb["level"]), int(bool(pb["claps"]))])
         if pb["keep"]:
-            total += b["t1"] - b["t0"]
+            total += sum(p1 - p0 for p0, p1, _ in wordcut.pieces(b["t0"], b["t1"], words)) if words else b["t1"] - b["t0"]
     lens = [b["t1"] - b["t0"] for b in an["bars"]]
     bar_len = float(np.median(lens)) if lens else 2.0
     total += plan["intro_bars"] * bar_len
@@ -233,7 +305,24 @@ def plan_preview(job_dir: Path, settings: dict | None = None) -> dict:
                  "level": x.get("level", 0)} for x in plan["sections"]]
     return {"bars": bars, "sections": sections, "duration": dur, "duration_out": round(min(total, dur + 60), 2),
             "intro_bars": plan["intro_bars"], "bar_seconds": round(bar_len, 3), "summary": plan["summary"],
-            "marks": plan["settings"]["marks"]}
+            "marks": plan["settings"]["marks"], "words": words}
+
+
+def refine_word(job_dir: Path, a: float, b: float, soft: str = "auto") -> dict:
+    """The cut for a word the user selected (see words.refine): instant, from the voice's loudness
+    and the song's beats."""
+    an = _read_json(job_dir / "analysis.json")
+    return wordcut.refine(wordcut.envelope(job_dir), wordcut.beat_list(an), a, b, soft, an["duration"])
+
+
+def editor_files(job_dir: Path, gate: bool = True) -> dict:
+    """What the editor needs: the voice in the song's own time (to draw it close up and to listen
+    to the joins) and the beats (drawn when zoomed in)."""
+    marking_files(job_dir, gate=gate)
+    wordcut.envelope(job_dir)
+    an = _read_json(job_dir / "analysis.json")
+    return {"beats": [round(float(x), 3) for x in wordcut.beat_list(an)], "meter": an.get("meter", 4),
+            "duration": an["duration"]}
 
 
 def shift_beats(an: dict, shift: int) -> dict:
@@ -276,5 +365,5 @@ def export_video(job_dir: Path, src: Path) -> Path:
     mix = rd / "mix.wav"
     total = sf.info(str(mix)).duration
     out = rd / "video.mp4"
-    audio_io.mux_video(src, mix, out, pieces=[tuple(r) for r in runs] or [(0.0, total, 0.0)], total=total)
+    audio_io.mux_video(src, mix, out, pieces=[tuple(r[:3]) for r in runs] or [(0.0, total, 0.0)], total=total)
     return out

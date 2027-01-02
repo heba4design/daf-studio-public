@@ -17,6 +17,7 @@ def main() -> int:
     steps = [
         ("beat model", analysis._beat_this),
         ("vocals model", lambda: separation._vocal_separator(separation.VOCAL_MODEL_HQ)),
+        ("lead / group model", separation._lead_separator),
         ("drums model", lambda: separation._demucs_model("htdemucs_ft")),
         ("fast model", lambda: separation._demucs_model("htdemucs")),
     ]

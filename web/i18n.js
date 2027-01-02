@@ -1,0 +1,606 @@
+"use strict";
+/* استوديو الدف — the site in Arabic (as it is written) or in English.
+   t("نص") / t`نص ${x}` give a text in the site's language; tMsg() a text that came from the server;
+   tName() the name of a rhythm, a daf kit or a clap sound. A text with no English stays in Arabic. */
+
+const LANG = (() => { try { return localStorage.getItem("daf-lang") === "en" ? "en" : "ar"; } catch { return "ar"; } })();
+const LOCALE = LANG === "en" ? "en-GB" : "ar-SA-u-nu-latn";
+
+const EN = {
+  // ---------------------------------------------------------------- the page itself
+  "استوديو الدف": "Daf Studio",
+  "دف وتصفيق بدل الموسيقى": "Daf and claps instead of music",
+  "الاستوديو": "Studio",
+  "موسوعة الدف": "Daf library",
+  "أعمالي": "My songs",
+  "عن الموقع": "About",
+  "الوضع الفاتح": "Light mode",
+  "الوضع الداكن": "Dark mode",
+  "العربية": "العربية",
+  "عربي": "عربي",
+  "حالة النظام": "System status",
+  "جارٍ التشغيل…": "Starting…",
+  "حوّل أي أغنية إلى": "Turn any song into",
+  "نسخة بالدف": "a daf version",
+  "نشيل الموسيقى بالذكاء الاصطناعي، ونقيس الإيقاع والسكتات وسرعة الكلام، ونضيف دف وتصفيق حقيقي على مقاس الأغنية.":
+    "We remove the music with AI, measure the rhythm, the silences and how fast the words come, and add real daf and claps made to fit the song.",
+  "دف وتصفيق فقط · للاستخدام الشخصي · نشر أي أغنية صادرة من الموقع ممنوع · الكلمات المخالفة للدين ما يحلّلها الدف":
+    "Daf and claps only · Personal use only · Publishing any song made here is not allowed · A daf does not make words against the religion acceptable",
+  "اقرأ التنبيه": "Read the notice",
+  "التنبيه": "Notice",
+  "اسحب الأغنية هنا أو اضغط لاختيار ملف": "Drag the song here, or click to choose a file",
+  "صوت أو فيديو: MP3، WAV، M4A، MP4…": "Audio or video: MP3, WAV, M4A, MP4…",
+  "أو": "or",
+  "رابط الأغنية — للاستخدام الشخصي": "The song's link — for personal use",
+  "إعدادات متقدمة": "Advanced settings",
+  "ابدأ المعالجة": "Start",
+  "اختر ملف أو حط رابط": "Choose a file or paste a link",
+  "فصل نقي للصوت": "Clean voice separation",
+  "نموذج ذكاء اصطناعي يشيل الموسيقى ويبقي الصوت، ونموذج ثاني يفصل المنشد عن الفرقة.":
+    "An AI model removes the music and keeps the voice, and a second one separates the lead singer from the group.",
+  "دف على مقاس الأغنية": "A daf made for the song",
+  "يقيس السرعة والمازورة، ويخف الدف وقت المنشد لحاله ويقوى مع الفرقة، وما يتغيّر إلا عند نهاية جملة.":
+    "It measures the tempo and the bars. The daf is lighter when the lead sings alone and stronger with the group, and it changes only where a line ends.",
+  "سكتات ذكية": "Smart silences",
+  "السكتة الطويلة يا تتعبّى بدف، يا تنقص بدون ما يختل الإيقاع.": "A long silence is either filled with daf or cut, without breaking the rhythm.",
+  "تصفيق أيادي حقيقي": "Real hand claps",
+  "أصوات تصفيق حقيقية، في القفلات ومع الفرقة، والتحكم فيه باليد.": "Real clap sounds, at the endings and with the group, fully under your control.",
+  "جارٍ المعالجة…": "Processing…",
+  "رجوع": "Back",
+  "ضربات وإيقاعات حقيقية مستخرجة من أغاني الدف، مع الإيقاعات العربية الأساسية.": "Real strokes and rhythms taken from daf songs, with the basic Arabic rhythms.",
+  "تغيّر سرعة النمط فقط — صوت الدف نفسه ما يتغيّر أبداً": "Changes only the pattern's speed — the daf sound itself never changes",
+  "سرعة النمط": "Pattern speed",
+  "الأصلية": "Original",
+  "الطقم": "Kit",
+  "التصفيق": "Claps",
+  "جرّب الدف باليد": "Try the daf by hand",
+  "بالضغط على الأزرار أو بالكيبورد:": "With the buttons or the keyboard:",
+  "دم ·": "dum ·",
+  "تك ·": "tak ·",
+  "دُم": "Dum",
+  "تَك": "Tak",
+  "تصفيق": "Clap",
+  "إيقاعات الموسوعة": "Library rhythms",
+  "الإيقاعات العربية الأساسية": "Basic Arabic rhythms",
+  "أصوات التصفيق": "Clap sounds",
+  "تصفيق أيادي حقيقي، بدون دف تحته وبدون أي تعديل": "Real hand claps, with no daf under them and no change at all",
+  "استوديو الدف · دف وتصفيق فقط · للاستخدام الشخصي": "Daf Studio · Daf and claps only · Personal use only",
+  "قرأت التنبيه، وألتزم إن الاستخدام شخصي وما أنشر أي أغنية صادرة من الموقع":
+    "I have read the notice. I will use the site for personal use only and will not publish any song made with it.",
+  "موافق": "I agree",
+  "تنبيه مهم قبل الاستخدام": "Important notice before use",
+
+  // ---------------------------------------------------------------- settings
+  "إحساس الأغنية": "The song's feeling",
+  "تلقائي": "Auto",
+  "الموقع يقرّر من سرعة الأغنية وكلامها": "The site decides from the song's speed and words",
+  "حزينة": "Sad",
+  "دف أخف وأهدى وثابت، صوته تحت صوت المنشد، بدون تصفيق ولا لفّات، ويدخل بهدوء بعد الموال":
+    "A lighter, calmer, steady daf, below the singer's voice, with no claps or rolls, coming in gently after the mawwal",
+  "سعيدة": "Happy",
+  "دف أنشط وأوضح، وتصفيق في القفلات": "A livelier, clearer daf, with claps at the endings",
+  "قوة الدف": "Daf strength",
+  "حسب إحساس الأغنية: المقاطع العادية أخف والقفلات أقوى": "By the song's feeling: lighter in the verses, stronger in the choruses",
+  "هادي": "Calm",
+  "ضربات قليلة وخفيفة طول الأغنية": "Few, light strokes through the whole song",
+  "متوسط": "Medium",
+  "ضربات متوسطة طول الأغنية": "Medium strokes through the whole song",
+  "حماسي": "Energetic",
+  "ضربات أكثر وأقوى طول الأغنية": "More and stronger strokes through the whole song",
+  "روح الدف": "Daf soul",
+  "فيه روح": "With soul",
+  "نفس الإيقاع ونفس السرعة طول الأغنية، بس مثل العازف: لمسة خفيفة كل كم مازورة، ولفّة آخر الجملة":
+    "The same rhythm and tempo through the song, but like a real player: a light touch every few bars, and a roll at the end of a line",
+  "ثابت": "Steady",
+  "نفس المازورة تتكرر بالضبط طول الأغنية": "Exactly the same bar repeats through the whole song",
+  "في القفلات والمقاطع الحماسية بس (والأغنية الحزينة بدون تصفيق)": "Only at the endings and lively parts (a sad song has no claps)",
+  "مع تصفيق": "With claps",
+  "تصفيق مع الدف وين ما يشتغل": "Claps with the daf wherever it plays",
+  "بدون": "None",
+  "دف بس، بدون تصفيق": "Daf only, no claps",
+  "السكتات الطويلة": "Long silences",
+  "القصيرة يكمّلها الدف، والطويلة تنقص": "Short ones are filled by the daf, long ones are cut",
+  "يكمّلها الدف": "Filled by the daf",
+  "ما ينقص شي من الأغنية": "Nothing is cut from the song",
+  "تنقص": "Cut",
+  "كل سكتة طويلة تنقص، والإيقاع يبقى موزون": "Every long silence is cut, and the rhythm stays even",
+  "متى يشتغل الدف": "When the daf plays",
+  "مثل الأصلية": "Like the original",
+  "الدف يشتغل وين ما الأغنية الأصلية فيها إيقاع، ويسكت وين ما يسكت (مثل الموال)": "The daf plays where the original song has rhythm, and rests where it rests (such as a mawwal)",
+  "طول الأغنية": "The whole song",
+  "الدف يشتغل من أول الغناء لآخره": "The daf plays from the first sung word to the last",
+  "وزن الإيقاع": "Meter",
+  "الموقع يعرف الوزن من إيقاع الأغنية": "The site finds the meter from the song's rhythm",
+  "رباعي": "4/4",
+  "العدّ على أربع (١-٢-٣-٤)، وهو وزن أغلب الأغاني": "Counted in four (1-2-3-4), the meter of most songs",
+  "سداسي": "6/8",
+  "إيقاع متمايل، كل عدّة فيها ثلاث نقرات (٦/٨). يفيد لو الدف طلع مو راكب، خصوصاً مع الأغاني اللي بدون موسيقى":
+    "A swaying rhythm, three taps in every count (6/8). It helps when the daf does not sit right, especially in songs with no music",
+  "بداية ونهاية الكليب": "Start and end of a clip",
+  "قص الزوائد": "Cut the extras",
+  "الكلام والمؤثرات والصورة بدون صوت قبل الأغنية وبعدها تنقص من الصوت والفيديو": "Talking, sound effects and silent pictures before and after the song are cut from the audio and the video",
+  "خلّها مثل ما هي": "Keep it as it is",
+  "ما ينقص شي من البداية ولا النهاية": "Nothing is cut from the start or the end",
+  "الموقع يحددها": "The site marks them",
+  "الموقع يحدد السكتات والقص، والتعديل متاح بعد ما تجهز النتيجة": "The site marks the silences and cuts; they can be changed once the result is ready",
+  "أحددها بنفسي قبل الدف": "I mark them myself before the daf",
+  "يطلع صوت المنشد بس، والتحديد بالسحب: وين ينقص ووين يسكت الدف، وبعدها ينضاف الدف":
+    "Only the singing voice comes out first; drag to mark what to cut and where the daf rests, then the daf is added",
+  "المقدمة": "Intro",
+  "دف قصير قبل الغناء إذا الأصلية تبدأ بإيقاع، وبدونه إذا تبدأ بموال": "A short daf before the singing if the original starts with rhythm, none if it starts with a mawwal",
+  "تبدأ الأغنية فوراً": "The song starts at once",
+  "بدون دف قبل الغناء": "No daf before the singing",
+  "دف قصير قبلها": "A short daf before it",
+  "الدف يبدأ قبل الغناء بالمدة اللي تختارها": "The daf starts before the singing, for the length chosen",
+  "مدة الدف:": "Daf length:",
+  "مازورة · {}": "1 bar · {}",
+  "مازورتين · {}": "2 bars · {}",
+  "4 موازير · {}": "4 bars · {}",
+  "{}ث": "{}s",
+  "~{}ث": "~{}s",
+  "إذا بدأت بموال:": "If it starts with a mawwal:",
+  "سكوت بدون دف": "Silence, no daf",
+  "دف هادي معه": "A calm daf with it",
+  "تلقائي — الأنسب لسرعة الأغنية": "Auto — the best fit for the song's tempo",
+  "إيقاعات من الموسوعة": "Rhythms from the library",
+  " · تصفيق": " · claps",
+  "إيقاعات عربية أساسية": "Basic Arabic rhythms",
+  "تلقائي — دف حقيقي من نفس الإيقاع": "Auto — the real daf of the same rhythm",
+  "دف حقيقي من الموسوعة": "Real daf from the library",
+  "تلقائي — الأنسب لصوت الدف": "Auto — the best fit for the daf sound",
+  "تصفيق حقيقي من الموسوعة": "Real claps from the library",
+  "اسمع صوت التصفيق": "Hear the clap sound",
+  "الأغنية": "The song",
+  "الدف": "Daf",
+  "الإيقاع": "Rhythm",
+  "صوت الدف": "Daf sound",
+  "صوت التصفيق": "Clap sound",
+  "السكتات والقص": "Silences and cuts",
+  "مين يحدد السكتات والقص": "Who marks the silences and cuts",
+  "جودة فصل الصوت": "Voice separation quality",
+  "عالية (Roformer)": "High (Roformer)",
+  "سريعة (Demucs)": "Fast (Demucs)",
+  "{} ث": "{} s",
+  "أطول سكتة نخليها (الباقي ينقص)": "Longest silence to keep (the rest is cut)",
+  "تنظيف مضاعف (يمرّر الصوت مرتين لإزالة أي بقايا موسيقى)": "Double cleaning (the voice goes through twice to remove any music left)",
+  "تصفية السكتات من أي بقايا موسيقى": "Clean any music left in the silences",
+
+  // ---------------------------------------------------------------- upload and progress
+  "جاهز للمعالجة": "Ready to start",
+  "بنزّل الصوت من الرابط": "The sound will be downloaded from the link",
+  "من الرابط": "From the link",
+  "تعذّر الاتصال بالخادم": "Could not reach the server",
+  "الأغنية لسه تنرفع. تغيير اللغة يوقف الرفع. أكمّل؟": "The song is still uploading. Changing the language stops the upload. Go on?",
+  "تنزيل من الرابط": "Downloading from the link",
+  "قراءة الملف": "Reading the file",
+  "فصل الصوت عن الموسيقى": "Separating the voice from the music",
+  "تنظيف مضاعف للصوت": "Cleaning the voice twice",
+  "فصل المنشد عن الفرقة": "Separating the lead singer from the group",
+  "تحليل الإيقاع والسكتات وسرعة الكلام": "Analysing the rhythm, silences and word speed",
+  "اختيار الإيقاع وتوزيع الدف": "Choosing the rhythm and arranging the daf",
+  "عزف الدف والتصفيق": "Playing the daf and claps",
+  "المكساج والتصدير": "Mixing and exporting",
+  "تجهيز الفيديو": "Preparing the video",
+  "تحديدك للسكتات والقص": "Your marks: silences and cuts",
+  "رفع الملف… {}%": "Uploading the file… {}%",
+  "في الطابور — قبلك {}": "In the queue — {} before yours",
+  "صار خطأ: ": "An error occurred: ",
+  "خطأ": "Error",
+  "خطأ غير معروف": "Unknown error",
+  "جاهز": "Ready",
+  "جاهز{}": "Ready{}",
+  "خطأ في تحميل النماذج": "Error loading the models",
+  "يجهّز نماذج الذكاء…": "Preparing the AI models…",
+  "تعذّر تحميل الصوت": "Could not load the sound",
+
+  // ---------------------------------------------------------------- the player and its lanes
+  "بدون دف": "No daf",
+  "هادئة": "Calm",
+  "متوسطة": "Medium",
+  "حماسية": "Energetic",
+  "مستقيم 4/4": "Straight 4/4",
+  "ثلاثي 6/8": "Triplet 6/8",
+  "قص": "Cut",
+  "رجّعته": "Brought back",
+  "مقصوص": "Cut",
+  "الشريط فوق = شدّة الدف": "Top strip = daf strength",
+  "مخطط بالأحمر = مقصوص": "Red stripes = cut",
+  "تحديدك: {}": "Your mark: {}",
+  "الخط الأخضر = إيقاع الأصلية": "Green line = the original's rhythm",
+  "تحديداتك": "Your marks",
+  "التحديد يتقرّب لأقرب مازورة عشان يبقى إيقاع الدف موزون": "Marks snap to the nearest bar so the daf rhythm stays even",
+  "طبّق": "Apply",
+  "ما حددت شي. اسحب على الشكل فوق: تقدر تقص جزء، أو تسكّت الدف فيه، أو ترجّع جزء قصّه الموقع.":
+    "Nothing marked yet. Drag across the shape above to cut a part, silence the daf in it, or bring back a part the site cut.",
+  "اسمع من قبله بشوي": "Listen from a little before it",
+  "شيل هذا التحديد": "Remove this mark",
+  "كل مازورة ≈ {} ث — التحديد يتقرّب لأقرب مازورة عشان يبقى إيقاع الدف موزون": "Each bar ≈ {} s — marks snap to the nearest bar so the daf rhythm stays even",
+  " ومعها مقدمة دف ({})": " with a daf intro ({})",
+  "المدة بعد الدف تقريباً {}، والأصلية {}{}": "Length with the daf about {}, the original {}{}",
+  " · بدون تحديد: الموقع يقرر كل شي": " · Nothing marked: the site decides everything",
+  "فيه تحديدات ما تطبّقت{}": "Some marks are not applied yet{}",
+  " — المدة بعدها {}": " — the length after them {}",
+  "مازورة وحدة": "1 bar",
+  "مازورتين": "2 bars",
+  "{} موازير": "{} bars",
+  "{} مازورة": "{} bars",
+  "{} ث{}": "{} s{}",
+  "✂ قص الجزء": "✂ Cut this part",
+  "🔇 سكّت الدف هنا": "🔇 Silence the daf here",
+  "↩ رجّع المقصوص": "↩ Bring back the cut part",
+  "شيل تحديداتي هنا": "Remove my marks here",
+  "إلغاء": "Cancel",
+  "كمّل وأضف الدف": "Continue and add the daf",
+  "انفصل الصوت عن الموسيقى. قبل ما ينضاف الدف: اسحب على أي جزء وحدّد إذا تبي تقصه أو تبي الدف يسكت فيه، أو كمّل على طول والموقع يقرر.":
+    "The voice is separated from the music. Before the daf is added, drag across any part to cut it or to silence the daf in it — or just continue and the site decides.",
+  "＋ أغنية جديدة": "＋ New song",
+  "يحمّل صوت المنشد…": "Loading the singing voice…",
+  "تسمع هنا صوت المنشد بس، بدون موسيقى": "Only the singing voice plays here, with no music",
+  "صوت المنشد — اسحب لتحديد جزء، واضغط للتنقّل": "Singing voice — drag to mark a part, click to move",
+  "المخطط بالأحمر = الموقع بيقصه": "Red stripes = the site will cut it",
+  "تعذّر رسم الموجة: ": "Could not draw the waveform: ",
+  "النتيجة": "The result",
+  "ممتاز": "Excellent",
+  "جيد": "Good",
+  "فيه بقايا": "Some left",
+  "السرعة": "Tempo",
+  "طابع الأغنية": "Character",
+  "الإحساس": "Feeling",
+  "سرعة الكلام": "Word speed",
+  "{} مقطع/ث": "{} syllables/s",
+  "نقاء الصوت": "Voice purity",
+  "السكتات": "Silences",
+  "{} معبّأة · {} مقصوصة": "{} filled · {} cut",
+  "المدة": "Length",
+  "الإيقاع المختار": "Chosen rhythm",
+  "الأصوات": "Voices",
+  "منشد وفرقة": "Lead and group",
+  "منشد بس": "Lead only",
+  "زوائد الكليب المقصوصة": "Clip extras cut",
+  "قصّيته بنفسك": "Cut by hand",
+  "سكوت الدف بتحديدك": "Daf silenced by hand",
+  "قريب من إيقاع الأغنية الأصلية": "Close to the original's rhythm",
+  "حدّث النتيجة": "Update the result",
+  "هذي النتيجة من نسخة أقدم. المحرك الجديد يتبع إيقاع الأغنية الأصلية (يسكت وقت الموال)، ويعطي الأغاني الهادية دف أخف، ويقص زوائد الكليبات، وفيه خيارات للمقدمة.":
+    "This result is from an older version. The new engine follows the original song's rhythm (resting during a mawwal), gives calm songs a lighter daf, cuts clip extras, and has intro options.",
+  "هذي نسخة بدون موسيقى، فالإيقاع انحسب من الصوت فقط. لأدق نتيجة الأفضل رفع النسخة الأصلية بالموسيقى: الموقع يشيل الموسيقى بنفسه، ويتبع متى يشتغل إيقاعها ومتى يوقف. ولو الدف طلع مو راكب، يمكن وزن الأغنية سداسي: الخيار «وزن الإيقاع ← سداسي» في «تعديل التوزيع» تحت.":
+    "This copy has no music, so the rhythm was found from the voice alone. For the best result, upload the original with its music: the site removes the music itself and follows where its rhythm plays and stops. If the daf does not sit right, the song may be in 6/8: try “Meter → 6/8” under “Edit the arrangement” below.",
+  "يحمّل الصوت…": "Loading the sound…",
+  "النتيجة — اضغط للتنقّل، ودبل كلك على أي مقطع لتعديله": "The result — click to move, double-click a part to edit it",
+  "نقاط بنفسجية = تصفيق": "Purple dots = claps",
+  "الأغنية الأصلية — اسحب على أي جزء عشان تقصه أو تسكّت فيه الدف": "The original song — drag across any part to cut it or silence the daf in it",
+  "المخطط بالأحمر = مقصوص": "Red stripes = cut",
+  "المقاطع — اضغط على أي مقطع لتغيير الدف فيه": "Parts — click any part to change its daf",
+  "{} مقطع": "{} parts",
+  "مقصوص بالكامل": "Cut completely",
+  " · قُص {}": " · cut {}",
+  " · {} ث": " · {} s",
+  " · ✂ قصّيت {}ث": " · ✂ cut by hand {}s",
+  " · 🔇 بدون دف {}ث": " · 🔇 no daf {}s",
+  " مازورة": " bars",
+  "ث": "s",
+  "{}–{} من الأغنية الأصلية": "{}–{} in the original song",
+  "شدة الدف (التلقائي: {})": "Daf strength (auto: {})",
+  "تصفيق في هذا المقطع": "Claps in this part",
+  "السكتة{}": "The silence{}",
+  " (انقص منها {} ث)": " ({} s of it was cut)",
+  "رجّع التلقائي": "Back to auto",
+  "حفظ": "Save",
+  "{} تعديل على المقاطع ينتظر «طبّق التوزيع»": "{} part edits waiting for “Apply the arrangement”",
+
+  // ---------------------------------------------------------------- mixer, arrangement, downloads
+  "المكساج": "Mixer",
+  "المنشد": "Lead singer",
+  "الفرقة": "Group",
+  "الصوت": "Voice",
+  "إزالة": "Remove",
+  "إرجاع": "Bring back",
+  "التغيير يُسمع فوراً، ويطلع كذا في التحميل. دبل كلك على المؤشر يرجّعه للصفر.": "Changes are heard at once and go into the download. Double-click a slider to reset it to zero.",
+  "الأغنية طويلة: المعاينة للنسخة الجاهزة، والمكساج يُطبّق عند التحميل.": "A long song: the preview plays the finished mix, and the mixer applies to the download.",
+  "صوت المنشد والفرقة هنا مع بعض. بعد الفصل يصير لكل واحد منهم تحكم وإزالة، والدف يخف وقت المنشد لحاله ويقوى مع تصفيق لما تغني الفرقة. ياخذ دقيقة تقريباً، وتعديلات المقاطع ترجع للتلقائي.":
+    "The lead singer and the group are in one voice here. Once separated, each gets its own volume and remove button, and the daf gets lighter when the lead sings alone and stronger, with claps, when the group sings. It takes about a minute, and part edits go back to auto.",
+  "تعديل التوزيع": "Edit the arrangement",
+  "أي تغيير يبان على طول في شريط الأغنية الأصلية فوق (وين ينقص ووين يشتغل الدف)، وينسمع بعد «طبّق التوزيع».":
+    "Any change shows at once on the original song's strip above (what is cut and where the daf plays), and is heard after “Apply the arrangement”.",
+  "لو الدف طالع متقدّم أو متأخر عن الإيقاع: تحريك بداية المازورة": "If the daf is ahead of or behind the beat: move the start of the bar",
+  "− ضربة": "− beat",
+  "+ ضربة": "+ beat",
+  "هذي النسخة انعملت قبل «فيه روح» (الدف فيها نفس المازورة). الضغط على «طبّق التوزيع» تحت يعطيها روح.":
+    "This copy was made before “With soul” (its daf repeats one bar). Pressing “Apply the arrangement” below gives it soul.",
+  "وزن الإيقاع (الحالي: {})": "Meter (now: {})",
+  ". التغيير يعيد حساب الإيقاع من جديد (ياخذ دقيقة تقريباً)": ". Changing it finds the beat again (takes about a minute)",
+  "الإيقاع (الحالي: {})": "Rhythm (now: {})",
+  "صوت التصفيق{}": "Clap sound{}",
+  " (الحالي: {})": " (now: {})",
+  "طبّق التوزيع": "Apply the arrangement",
+  "تم تطبيق التوزيع الجديد ✓": "The new arrangement is applied ✓",
+  "اغنية": "song",
+  "<span>يجهّز الملف…</span>": "<span>Preparing the file…</span>",
+  "<span>يجهّز الفيديو…</span>": "<span>Preparing the video…</span>",
+  "التحميل": "Download",
+  "النسخة النهائية بالدف": "Final version with daf",
+  "النسخة النهائية بجودة عالية": "Final version, high quality",
+  "بالدف": "with daf",
+  "الصوت فقط — بدون موسيقى وبدون دف": "Voice only — no music, no daf",
+  "بدون موسيقى": "no music",
+  "الدف والتصفيق فقط": "Daf and claps only",
+  "دف فقط": "daf only",
+  "فيديو بالصوت الجديد": "Video with the new sound",
+  " - بالدف.mp4": " - with daf.mp4",
+  "التحميل بقيم المكساج الحالية: أي صوت انشال من المكساج ما يكون في الملف. والعلو مضبوط على ‎-14 LUFS.":
+    "Downloads use the mixer's current values: a voice removed in the mixer is not in the file. Loudness is set to -14 LUFS.",
+  "للاستخدام الشخصي فقط، ونشر أي أغنية صادرة من الموقع ممنوع. ": "For personal use only; publishing any song made here is not allowed. ",
+
+  // ---------------------------------------------------------------- my songs
+  "ما فيه أعمال للحين. ارفع أول أغنية من الاستوديو 🎵": "No songs yet. Upload the first one in the Studio 🎵",
+  "في الانتظار": "Waiting",
+  "قيد المعالجة": "Processing",
+  "بانتظار تحديدك": "Waiting for your marks",
+  " · استغرق ": " · took ",
+  " ث": " s",
+  "فتح": "Open",
+  "حذف": "Delete",
+  "حذف هذا العمل وملفاته من الجهاز؟": "Delete this song and its files from this computer?",
+
+  // ---------------------------------------------------------------- the library
+  "تلقائي — ": "Auto — ",
+  "دف كل إيقاع (حقيقي)": "Each rhythm's own daf (real)",
+  "تصفيق كل طقم": "Each kit's own claps",
+  "شغّل الإيقاع بالطقم": "Play the rhythm with the kit",
+  "اسمع الدف الأصلي من الأغنية": "Hear the original daf from the song",
+  "النمط الأساسي · يتكرر {} مرة": "Main pattern · repeats {} times",
+  "نسخة من النمط الأساسي": "A copy of the main pattern",
+  "من الأغنية · يتكرر {} مرة": "From the song · repeats {} times",
+  "دف حقيقي · {} نبضة بالدقيقة{}": "Real daf · {} beats per minute{}",
+  " · مع تصفيق": " · with claps",
+  "طابع": "Character",
+  "فيه تصفيق": "Has claps",
+  "بدون تصفيق": "No claps",
+  "ضربات": "Strokes",
+  "يُعزف بدف حقيقي": "Played on a real daf",
+  "دم": "Dum",
+  "تك": "Tak",
+  "د": "D",
+  "ت": "T",
+  "تصفيقة وحدة": "One clap",
+  "اسمع تصفيق متواصل": "Hear claps in a row",
+  "{} تصفيقات مسجّلة": "{} recorded claps",
+  "الأساسي": "Default",
+  "({} أغنية · {} إيقاع · {} ضربة محللة)": "({} songs · {} rhythms · {} strokes analysed)",
+  "ضربات دف وتصفيق حقيقية مستخرجة من {} أغنية، مع {} إيقاعات عربية أساسية تُعزف بنفس الدف الحقيقي — بدون أي مؤثرات.":
+    "Real daf strokes and claps taken from {} songs, with {} basic Arabic rhythms played on the same real daf — with no effects.",
+  "تعذّر تحميل موسوعة الدف: ": "Could not load the daf library: ",
+  // ---------------------------------------------------------------- the new look (upload box, song page, player bar)
+  "متقدمة": "Advanced",
+  "كل الخيارات": "All options",
+  "يبدأ بعد اختيار ملف أو وضع رابط": "Starts once a file or a link is given",
+  "إيقاف": "Pause",
+  "تشغيل": "Play",
+  "ما فيه تحديدات للحين.": "Nothing marked yet.",
+  "الصوت بس، بدون موسيقى": "The voice alone, no music",
+  "انفصل الصوت عن الموسيقى. قبل ما ينضاف الدف: بالسحب على أي جزء يتحدد إذا ينقص أو يسكت فيه الدف، أو «كمّل وأضف الدف» والموقع يقرر كل شي.": "The voice is now apart from the music. Before the daf is added: drag over any part to choose whether it is cut or the daf rests there, or press “Continue and add the daf” and the site decides everything.",
+  "الصوت بدون موسيقى": "The voice without the music",
+  "بالسحب يتحدد جزء، والضغط ينقل التشغيل": "Drag to choose a part; click to move the playhead",
+  "أغنية جديدة": "New song",
+  "تفاصيل التحليل": "Analysis details",
+  "تحميل": "Download",
+  "هذي نسخة بدون موسيقى، فالإيقاع انحسب من الصوت فقط. لأدق نتيجة الأفضل رفع النسخة الأصلية بالموسيقى: الموقع يشيل الموسيقى بنفسه، ويتبع متى يشتغل إيقاعها ومتى يوقف. ولو الدف طلع مو راكب، يمكن وزن الأغنية سداسي: الخيار «وزن الإيقاع ← سداسي» في «التوزيع».": "This copy has no music, so the rhythm was found from the voice alone. For the best result, upload the original with its music: the site removes the music itself and follows where its rhythm plays and stops. If the daf does not sit right, the song may be in 6/8: try “Meter → 6/8” under “Arrangement”.",
+  "الضغط على الشكل ينقل التشغيل، والدبل كلك على أي مقطع يفتح تعديله": "Click the waveform to move the playhead; double-click a part to edit it",
+  "المقاطع": "Parts",
+  "الضغط على أي مقطع يغيّر الدف فيه": "Click a part to change its daf",
+  "القص والسكتات": "Cuts and silences",
+  "بالسحب على الأغنية الأصلية يتحدد أي جزء: للقص، أو لتسكيت الدف فيه، أو لترجيع جزء انقص": "Drag over the original song to choose a part: to cut it, to rest the daf there, or to bring back a part that was cut",
+  "النسخة بالدف": "The daf version",
+  "التوزيع": "Arrangement",
+  "صوت واحد": "One voice",
+  "في الأغنية صوتين: المنشد والفرقة، ولكل واحد خانة في المكساج": "The song has two voices, the lead singer and the group: each now has its own slider in the mixer",
+  "فيه تغييرات تنتظر «طبّق التوزيع»": "Changes waiting for “Apply the arrangement”",
+  "يفحص الموقع إذا في الأغنية منشد وفرقة…": "Checking whether the song has a lead singer and a group…",
+  "أي تغيير يبان على طول في شريط الأغنية الأصلية (وين ينقص ووين يشتغل الدف)، وينسمع بعد «طبّق التوزيع».": "Every change shows at once on the original song's lane (what is cut and where the daf plays), and is heard after “Apply the arrangement”.",
+  "الدف الحالي ما تغيّر. «طبّق التوزيع» يخلي الدف يخف وقت المنشد لحاله ويقوى مع الفرقة.": "The daf has not changed yet. “Apply the arrangement” makes it lighter when the lead sings alone and stronger with the group.",
+  "يجهّز الملف…": "Preparing the file…",
+  "يجهّز الفيديو…": "Preparing the video…",
+  "ما فيه أعمال للحين. أول أغنية تنرفع من الاستوديو.": "No songs yet. The first one is added in the Studio.",
+  "الإيقاعات العربية المعروفة، تنعزف بنفس الدف الحقيقي": "The well-known Arabic rhythms, played on the same real daf",
+  "{} MB · جاهز للمعالجة": "{} MB · ready",
+  // the time left
+  "يحسب الوقت المتبقي…": "Working out the time left…",
+  "ثواني ويجهز": "Ready in a few seconds",
+  "{} ثانية": "{} sec",
+  "{} ثواني": "{} sec",
+  "{}:{} دقيقة": "{}:{} min",
+  "باقي تقريباً {}": "About {} left",
+  "يجهز الساعة {}": "Ready at {}",
+  "{} أغنية · {} إيقاع · {} ضربة محللة": "{} songs · {} rhythms · {} strokes analysed",
+  "إزالة الملف": "Remove the file",
+  "أو رابط الأغنية — للاستخدام الشخصي": "or the song's link — for personal use",
+  "رابط الأغنية": "The song's link",
+  "بدء المعالجة": "Start",
+  "كل الأغاني محفوظة هنا على هذا الجهاز.": "Every song is kept here, on this computer.",
+  "المشغّل": "Player",
+  "مكان التشغيل": "Position",
+  "تشغيل وإيقاف": "play and pause",
+  // ---------------------------------------------------------------- the editor
+  "المحرر": "Editor",
+  "افتح المحرر": "Open the editor",
+  "التعديل": "Edits",
+  "حذف كلمات، وقص أجزاء، وتسكيت الدف": "Remove words, cut parts, rest the daf",
+  "فيه تعديلات ما تطبّقت": "There are edits not applied yet",
+  "ما فيه تعديلات للحين.": "No edits yet.",
+  "كلمة وحدة محذوفة": "One word removed",
+  "كلمتين محذوفتين": "Two words removed",
+  "{} كلمات محذوفة": "{} words removed",
+  "{} كلمة محذوفة": "{} words removed",
+  "قص {} ث": "{} s cut",
+  "تسكيت دف {} ث": "daf resting {} s",
+  "رجّعت {} ث": "{} s brought back",
+  "رجوع للنتيجة": "Back to the result",
+  "التكبير": "Zoom",
+  "تصغير": "Zoom out",
+  "تكبير": "Zoom in",
+  "الأغنية كاملة": "Whole song",
+  "ظاهر {} ث": "{} s shown",
+  "تراجع (Ctrl+Z)": "Undo (Ctrl+Z)",
+  "إعادة (Ctrl+Y)": "Redo (Ctrl+Y)",
+  "الأغنية كاملة: الضغط أو السحب ينقل الجزء الظاهر": "The whole song: click or drag to move the part shown",
+  "انفصل الصوت عن الموسيقى. قبل ما ينضاف الدف يمديك تحذف كلمات، وتقص أجزاء، وتسكّت الدف في أي مكان، أو «كمّل وأضف الدف» والموقع يقرر كل شي.":
+    "The voice is now apart from the music. Before the daf is added you can remove words, cut parts and rest the daf anywhere, or press “Continue and add the daf” and the site decides everything.",
+  "عدّل الأغنية ثم اضغط «طبّق»: الدف يتوزع من جديد على الأغنية بعد التعديل.":
+    "Edit the song, then press “Apply”: the daf is arranged again on the edited song.",
+  "بالسحب يتحدد جزء · Ctrl مع العجلة للتكبير · العجلة للتحريك": "Drag to select · Ctrl + wheel to zoom · wheel to move",
+  "الكلمات المحذوفة": "Removed words",
+  "تنشال مع وقتها من كل الأصوات، والدف يتوزع من جديد": "Taken out with their time from every voice; the daf is arranged again",
+  "كلمة محذوفة": "Removed word",
+  "الخطوط الرفيعة = النبضات (عند التكبير)": "Thin lines = beats (when zoomed in)",
+  "اسمع": "Listen",
+  "يجهّز القص…": "Preparing the cut…",
+  "احذف الكلمة": "Remove the word",
+  "يتقرّب لأقرب مازورة": "Snaps to the nearest bar",
+  "شيل تعديلاتي هنا": "Remove my edits here",
+  "ما فيه كلمات محذوفة. حدّد الكلمة على الموجة (كبّر عشان تشوفها واضحة) واضغط «احذف الكلمة».":
+    "No words removed. Select the word on the waveform (zoom in to see it clearly) and press “Remove the word”.",
+  "نعومة الدمج": "Join softness",
+  "أقصر": "Shorter",
+  "أطول": "Longer",
+  "التداخل {} ملي ثانية": "Crossfade {} ms",
+  "خيارات أكثر": "More options",
+  "الجزء المحذوف صار نبضات كاملة، فالدف يكمل بدون ما يتعثر": "The part taken out is a whole number of beats, so the daf goes on without a stumble",
+  "الكلمة انحذفت بالضبط؛ توسيعها كان بياكل من كلمة جنبها، فالدف يوقف في مازورتها ويرجع بعدها":
+    "The word alone was taken out (widening it would eat into the next word), so the daf rests in its bar and comes back after it",
+  "على النبض · الدف يكمل": "On the beat · the daf goes on",
+  "قص دقيق · الدف يوقف لحظة": "Exact cut · the daf rests a moment",
+  "اسمع الدمج": "Listen to the join",
+  "رجّعها": "Bring it back",
+  "🗑 محذوفة": "🗑 removed",
+  " · فيه تعديلات ما تطبّقت": " · there are edits not applied yet",
+  " · كل التعديلات مطبّقة": " · all edits are applied",
+};
+
+// texts from the server (step names, section names, error messages)
+const EN_SERVER = {
+  "تحليل الإيقاع والسكتات": "Analysing the rhythm and silences",
+  "توزيع الدف": "Arranging the daf",
+  "صار خطأ": "An error occurred",
+  "بانتظار تحديدك للسكتات والقص": "Waiting for your marks (silences and cuts)",
+  "مقدمة": "Intro",
+  "مقطع": "Verse",
+  "قفلة/كورس": "Chorus",
+  "سكتة": "Silence",
+  "خاتمة": "Ending",
+  "موّال حر": "Free mawwal",
+  "هدوء — الأصلية بدون إيقاع": "Quiet — no rhythm in the original",
+  "المنشد مع الفرقة": "Lead with the group",
+  "مقدمة دف (مضافة)": "Daf intro (added)",
+  "القص شال الأغنية كلها. خلّ جزء منها على الأقل.": "The cuts removed the whole song. Keep at least part of it.",
+  "الكلمات المحذوفة شالت الأغنية كلها. خلّ جزء منها على الأقل.": "The removed words took out the whole song. Keep at least part of it.",
+  "التحديد غير صحيح": "The selection is not valid",
+  "التحديد قصير جداً": "The selection is too short",
+  "ما لقينا صورة في الفيديو تطابق الصوت": "No video picture matches the sound",
+  "ما فيه طقم دف حقيقي في الموسوعة": "There is no real daf kit in the library",
+  "طقم الدف ناقص: ما فيه دم أو تك": "The daf kit is incomplete: it has no dum or tak",
+  "الملف ما فيه صوت": "The file has no sound",
+  "العمل غير موجود": "This song was not found",
+  "إعدادات غير صالحة": "Invalid settings",
+  "العمل قيد المعالجة، انتظر شوي": "This song is being processed; please wait a moment",
+  "الأغنية لسه ما تحلّلت": "The song has not been analysed yet",
+  "هذا العمل ما فيه فيديو": "This song has no video",
+  "ما يمديك تحذفه وهو قيد المعالجة": "It can't be deleted while it is being processed",
+  "المقطع خاص، فما نقدر ننزّله.": "The video is private, so it can't be downloaded.",
+  "المقطع مقيّد بالعمر ويحتاج تسجيل دخول، فما نقدر ننزّله. الحل: رفع ملف الأغنية نفسه.": "The video is age-restricted and needs a sign-in, so it can't be downloaded. Upload the song file itself instead.",
+  "الموقع طلب تأكيد إن الطلب مو من برنامج آلي. الحل: المحاولة بعد شوي، أو رفع ملف الأغنية نفسه.": "The site asked to confirm the request is not automated. Try again later, or upload the song file itself.",
+  "المقطع للمشتركين بس، فما نقدر ننزّله.": "The video is for members only, so it can't be downloaded.",
+  "المقطع مو متاح في بلدك.": "The video is not available in this country.",
+  "هذا بث مباشر أو عرض لسه ما بدأ، فما ينفع ينزل.": "This is a live stream or a premiere that has not started, so it can't be downloaded.",
+  "المقطع غير متاح: محذوف أو مقفل، أو الرابط فيه غلط.": "The video is not available: removed, locked, or the link is wrong.",
+  "ما لقينا أغنية في هذا الرابط. الحل: رابط صفحة الأغنية نفسها، أو رفع ملف الأغنية.": "No song was found at this link. Use the link of the song's own page, or upload the song file.",
+  "الملف أكبر من 2 جيجا.": "The file is larger than 2 GB.",
+  "ما فيه اتصال بالإنترنت. الحل: التأكد من الاتصال والمحاولة مرة ثانية.": "There is no internet connection. Check the connection and try again.",
+  "الموقع رفض التحميل 3 مرات ورا بعض. الحل: المحاولة بعد دقائق، أو رفع ملف الأغنية نفسه.": "The site refused the download 3 times in a row. Try again in a few minutes, or upload the song file itself.",
+  "الاتصال انقطع وقت التحميل 3 مرات. الحل: المحاولة بعد شوي.": "The connection dropped during the download 3 times. Try again later.",
+  "ما قدرنا ننزّل الأغنية من الرابط. الحل: المحاولة بعد شوي، أو رفع ملف الأغنية نفسه.": "The song could not be downloaded from the link. Try again later, or upload the song file itself.",
+  "الرابط لازم يبدأ بـ http أو https": "The link must start with http or https",
+};
+// server texts with a changing part: [pattern, English]
+const EN_PATTERNS = [
+  [/^التحميل ما زبط، نعيد المحاولة \((\d+) من (\d+)\)…$/, "The download failed, trying again ($1 of $2)…"],
+  [/^تعذّر قراءة الملف: ([\s\S]*)$/, "Could not read the file: $1"],
+  [/^تعذّر فك ترميز الملف الصوتي: ([\s\S]*)$/, "Could not decode the audio file: $1"],
+  [/^تعذّر إنشاء ملف MP3: ([\s\S]*)$/, "Could not create the MP3 file: $1"],
+  [/^تعذّر دمج الفيديو: ([\s\S]*)$/, "Could not join the video: $1"],
+  [/^صيغة الملف غير مدعومة \(بدون امتداد\)$/, "This file type is not supported (no extension)"],
+  [/^صيغة الملف غير مدعومة \((.*)\)$/, "This file type is not supported ($1)"],
+  [/^(.+) غير موجود\. شغّل ملف التثبيت \(INSTALL\) من جديد، أو ثبّته بالأمر: (.+)$/, "$1 is missing. Run the installer (INSTALL) again, or install it with: $2"],
+];
+
+const _norm = (s) => String(s).replace(/[\u200e\u200f]/g, "");
+const _EN = {};
+for (const [k, v] of Object.entries(EN)) _EN[_norm(k)] = v;
+for (const [k, v] of Object.entries(EN_SERVER)) if (!(_norm(k) in _EN)) _EN[_norm(k)] = v;
+function _look(k) { const n = _norm(k); return Object.prototype.hasOwnProperty.call(_EN, n) ? _EN[n] : null; }
+
+// t("نص") or t`نص ${x}`: the text in the site's language
+function t(strings, ...vals) {
+  if (typeof strings === "string" || strings === null || strings === undefined) {
+    const k = strings == null ? "" : strings;
+    return LANG === "en" ? (_look(k) ?? k) : k;
+  }
+  const key = strings.join("{}");
+  const out = LANG === "en" ? (_look(key) ?? key) : key;
+  let i = 0;
+  return out.replace(/\{(\d?)\}/g, (_, d) => { const v = vals[d === "" ? i++ : +d]; return v === undefined || v === null ? "" : String(v); });
+}
+// a text from the server
+function tMsg(s) {
+  if (LANG !== "en" || typeof s !== "string" || !s) return s;
+  const hit = _look(s.trim());
+  if (hit !== null) return hit;
+  for (const [re, en] of EN_PATTERNS) if (re.test(s)) return s.replace(re, en);
+  return s;
+}
+// the name (or description) of a rhythm, a daf kit or a clap sound, as the server names them
+const _CH = { "هادي": "Calm", "متوسط": "Medium", "حماسي": "Energetic" };
+const _CLAP_WORDS = { "حاد": "sharp", "ناعم": "soft", "جماعة كبيرة": "big group", "جماعة صغيرة": "small group", "متوسط": "medium" };
+const _CLAP_DESC = { "كثير من المصفقين": "many people clapping", "مصفقين قليلين": "a few people clapping", "عدد متوسط من المصفقين": "a medium number of people clapping",
+  "صوت حاد واضح": "a sharp, clear sound", "صوت ناعم": "a soft sound", "صوت بين الحاد والناعم": "between sharp and soft" };
+const _BUILTIN = { "مقسوم": "Maqsum", "أشهر إيقاع عربي، مناسب لأغلب الأغاني": "The best-known Arabic rhythm, fits most songs",
+  "بلدي": "Baladi", "ثقيل وراقص، دمّين في أوله": "Heavy and lively, two dums at its start",
+  "صعيدي": "Saidi", "قوي ومرح، الدم يتكرر في النص": "Strong and cheerful, the dum repeats in the middle",
+  "ملفوف": "Malfuf", "سريع وخفيف، مثالي للزفات والدخلات": "Fast and light, ideal for wedding processions and entrances",
+  "أيوب": "Ayyub", "متسارع ومتكرر، يعطي حماس": "Driving and repetitive, full of energy",
+  "وحدة": "Wahda", "هادي وبسيط للأغاني الرومانسية": "Calm and simple, for gentle songs",
+  "خليجي": "Khaleeji", "تقسيم 3-3-2 بدمّين، إحساس خليجي": "A 3-3-2 split with two dums, a Gulf feel",
+  "سداسي": "6/8", "ثلاثي راقص للأغاني الخفيفة": "A swaying triple feel for light songs" };
+function tName(s) {
+  if (LANG !== "en" || typeof s !== "string" || !s) return s;
+  if (_BUILTIN[s]) return _BUILTIN[s];
+  let m = s.match(/^إيقاع (هادي|متوسط|حماسي) (\d+)$/); if (m) return `${_CH[m[1]]} rhythm ${m[2]}`;
+  m = s.match(/^دف (هادي|متوسط|حماسي) (\d+)$/); if (m) return `${_CH[m[1]]} daf ${m[2]}`;
+  m = s.match(/^طقم دف (\d+)$/); if (m) return `Daf kit ${m[1]}`;
+  m = s.match(/^تصفيق (.+?)( \d+)?$/);
+  if (m) return "Claps: " + m[1].split(" · ").map((w) => _CLAP_WORDS[w] || w).join(" · ") + (m[2] || "");
+  if (s.includes("، ") && s.split("، ").every((p) => _CLAP_DESC[p])) return s.split("، ").map((p) => _CLAP_DESC[p]).join(", ");
+  return tMsg(s);
+}
+
+// the page's own texts (the ones written in index.html)
+function translatePage(root) {
+  if (LANG !== "en" || typeof document === "undefined") return;
+  root = root || document.body;
+  const skip = (el) => !!(el && el.closest && el.closest(".only-ar, .only-en, template, script, style"));
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const todo = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const k = n.nodeValue.trim();
+    if (k && /[\u0600-\u06FF]/.test(k) && !skip(n.parentElement)) { const v = _look(k); if (v !== null) todo.push([n, k, v]); }
+  }
+  for (const [n, k, v] of todo) n.nodeValue = n.nodeValue.replace(k, v);
+  for (const el of root.querySelectorAll("[title], [placeholder], [aria-label]")) {
+    if (skip(el)) continue;
+    for (const a of ["title", "placeholder", "aria-label"]) {
+      const v = el.getAttribute(a); const e = v && _look(v.trim());
+      if (e !== null && e !== undefined) el.setAttribute(a, e);
+    }
+  }
+  document.title = t(document.title);
+}
+if (typeof document !== "undefined") translatePage();

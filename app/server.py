@@ -32,7 +32,7 @@ manager = jobs.JobManager()
 STATE = {"models": "loading", "gpu": None}
 
 ALLOWED_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mov", ".mkv", ".avi", ".wma", ".3gp"}
-FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|render/(vocals|daf|claps)\.flac|"
+FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|render/(vocals|lead|back|daf|claps)\.flac|"
                             r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav)))$")
 
 
@@ -60,7 +60,7 @@ def index():
     from fastapi.responses import HTMLResponse
 
     html = (config.WEB_DIR / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "style.css"):
+    for name in ("i18n.js", "app.js", "style.css"):
         v = int((config.WEB_DIR / name).stat().st_mtime)
         html = html.replace(f"/static/{name}", f"/static/{name}?v={v}")
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
@@ -85,6 +85,10 @@ def status():
         "library": {"families": len(lib.get("families", [])), "kits": len(lib.get("kits", [])),
                     "builtin": len(lib.get("builtin", []))},
         "queue": manager.q.qsize(),
+        # a song (or a voice check) is being worked on or waits: the program asks before closing
+        "busy": manager.current is not None or any(
+            j.get("status") in ("queued", "running") or j.get("voices_check") in ("queued", "running")
+            for j in list(manager.jobs.values())),
     }
 
 
@@ -102,6 +106,10 @@ def defaults():
 def _job_view(job: dict, full: bool = False) -> dict:
     v = dict(job)
     v["queue_position"] = manager.queue_position(job["id"]) if job["status"] == "queued" else 0
+    # seconds until it is ready, at this computer's own pace (and the songs before it in the queue)
+    v["eta"] = manager.eta(job["id"]) if job["status"] in ("queued", "running") else None
+    if job.get("voices_check") in ("queued", "running"):
+        v["voices_eta"] = manager.eta(job["id"], voices=True)
     if not full:
         return v
     d = config.JOBS_DIR / job["id"]
@@ -111,7 +119,7 @@ def _job_view(job: dict, full: bool = False) -> dict:
         v["analysis"] = {k: an.get(k) for k in ("duration", "bpm", "meter", "feel", "character", "character_score",
                                                   "syllable_rate", "leak_db", "acapella", "gaps", "curves", "beat_method")}
         v["analysis"]["orig_perc"] = bool(an.get("orig_perc"))
-        for k in ("song_start", "song_end", "edge_lead", "edge_tail", "half_time", "compound", "meter_hint"):
+        for k in ("song_start", "song_end", "edge_lead", "edge_tail", "half_time", "compound", "meter_hint", "voices"):
             v["analysis"][k] = an.get(k)
         if an.get("orig_perc"):
             runs = []  # [t0, t1, state]: where the original's percussion plays (2), plays lightly (1) or rests (0)
@@ -126,6 +134,8 @@ def _job_view(job: dict, full: bool = False) -> dict:
             v["analysis"]["perc_runs"] = runs
     if res_p.exists():
         v["result"] = json.loads(res_p.read_text(encoding="utf-8"))
+        # one slot in the mixer for each voice: two only when the song has a group beside the lead
+        v["result"]["two_voices"] = bool(v["result"].get("voices")) and an_p.exists() and arranger.two_voices(an)
     meta_p = d / "meta.json"
     if meta_p.exists():
         v["meta"] = json.loads(meta_p.read_text(encoding="utf-8"))
@@ -183,8 +193,9 @@ def rerender(jid: str, payload: dict = Body(...)):
     st.update(payload.get("settings") or {})
     d = config.JOBS_DIR / jid
     if (d / "analysis.json").exists():
-        try:  # a quick check before the queue: the marks must leave some of the song
-            st["marks"] = pipeline.plan_preview(d, st)["marks"]
+        try:  # a quick check before the queue: the marks and the removed words must leave some of the song
+            pv = pipeline.plan_preview(d, st)
+            st["marks"], st["words"] = pv["marks"], pv["words"]
         except ValueError as e:
             raise HTTPException(400, str(e))
     return _job_view(manager.rerender(jid, st, payload.get("gains")))
@@ -208,6 +219,37 @@ def plan_preview(jid: str, payload: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/jobs/{jid}/word")
+def refine_word(jid: str, payload: dict = Body(...)):
+    """A word the user selected in the editor: where the cut goes (its edges on the quietest moment
+    nearby, on the beat when possible) and the crossfade of the join. Instant; nothing is saved."""
+    job = manager.get(jid)
+    if not job:
+        raise HTTPException(404, "العمل غير موجود")
+    d = config.JOBS_DIR / jid
+    if not (d / "analysis.json").exists():
+        raise HTTPException(409, "الأغنية لسه ما تحلّلت")
+    try:
+        a, b = float(payload["t0"]), float(payload["t1"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(400, "التحديد غير صحيح")
+    if not (b - a >= 0.03):
+        raise HTTPException(400, "التحديد قصير جداً")
+    return pipeline.refine_word(d, a, b, str(payload.get("soft") or "auto"))
+
+
+@app.post("/api/jobs/{jid}/editor")
+def editor_files(jid: str):
+    """What the editor needs (the voice in the song's own time, the beats), made once."""
+    job = manager.get(jid)
+    if not job:
+        raise HTTPException(404, "العمل غير موجود")
+    d = config.JOBS_DIR / jid
+    if not (d / "analysis.json").exists():
+        raise HTTPException(409, "الأغنية لسه ما تحلّلت")
+    return pipeline.editor_files(d, gate=(job.get("settings") or {}).get("gate", True) is not False)
+
+
 @app.post("/api/jobs/{jid}/reanalyze")
 def reanalyze(jid: str, background: bool = False, payload: dict | None = Body(None)):
     job = manager.get(jid)
@@ -219,6 +261,16 @@ def reanalyze(jid: str, background: bool = False, payload: dict | None = Body(No
     return _job_view(manager.reanalyze(jid, background=background, settings=settings))
 
 
+@app.post("/api/jobs/{jid}/voices")
+def check_voices(jid: str):
+    """Look for the lead singer and his group in a song made before they were apart (by itself, in
+    the background: the song stays ready)."""
+    job = manager.get(jid)
+    if not job:
+        raise HTTPException(404, "العمل غير موجود")
+    return _job_view(manager.check_voices(jid))
+
+
 @app.post("/api/jobs/{jid}/mix")
 def mix(jid: str, payload: dict = Body(...)):
     """Final master with the user's fader values (dB)."""
@@ -226,10 +278,13 @@ def mix(jid: str, payload: dict = Body(...)):
     if not job:
         raise HTTPException(404, "العمل غير موجود")
     rd = config.JOBS_DIR / jid / "render"
-    gains = {k: float(v) for k, v in (payload.get("gains") or {}).items() if k in ("vocals", "daf", "claps")}
+    gains = {k: float(v) for k, v in (payload.get("gains") or {}).items() if k in ("vocals", "lead", "back", "daf", "claps")}
     fmt = "wav" if payload.get("format") == "wav" else "mp3"
     stems = [audio_io.load(rd / f"{n}.flac") for n in ("vocals", "daf", "claps")]
-    out = renderer.master(*stems, gains_db=gains)
+    parts = {}
+    if (rd / "lead.flac").exists() and (rd / "back.flac").exists():  # the lead singer and his group apart
+        parts = {"lead": audio_io.load(rd / "lead.flac"), "back": audio_io.load(rd / "back.flac")}
+    out = renderer.master(*stems, gains_db=gains, **parts)
     audio_io.save(rd / "final.wav", out, subtype="PCM_16")
     if fmt == "mp3":
         audio_io.encode_mp3(rd / "final.wav", rd / "final.mp3")

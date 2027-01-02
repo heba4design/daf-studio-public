@@ -709,13 +709,139 @@ def percussion_states(dr_db: np.ndarray, mix_db: np.ndarray, inside: np.ndarray)
     return True, smooth_states(st, {0: 2, 1: 4, 2: 2})
 
 
+# ----------------------------------------------------------------------------- who sings, and where lines break
+def voice_parts(y_voc: np.ndarray, y_lead: np.ndarray, act: np.ndarray, t0: np.ndarray, t1: np.ndarray,
+                vocal_bar: np.ndarray, ref: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Who sings in each bar: -1 = nobody, 0 = the lead singer alone, 1 = the lead with the group
+    singing behind him, 2 = the group leads (it answers him, or sings alone).
+
+    ``y_lead`` is the lead singer alone; the group is the rest of the vocals. Measured mostly on
+    the first half of the bar, where the daf would change. Returns (state, group share 0..1,
+    group level in dB against the singing's reference level)."""
+    e_l = rms_lin(y_lead) ** 2
+    e_b = rms_lin(y_voc - y_lead) ** 2
+    n = min(len(e_l), len(e_b), len(act))
+    B = len(t0)
+    share = np.full(B, np.nan)
+    gdb = np.full(B, np.nan)
+    for i in range(B):
+        a, b = int(max(0.0, t0[i]) * FPS), min(n, int(t1[i] * FPS))
+        if not vocal_bar[i] or b - a < 4:
+            continue
+        m = act[a:b]
+        if m.sum() < int(0.15 * FPS):
+            continue
+        w = np.where(np.arange(a, b) < a + (b - a) / 2, 1.0, 0.35)[m]
+        el, eb = float(np.sum(e_l[a:b][m] * w)), float(np.sum(e_b[a:b][m] * w))
+        share[i] = eb / (el + eb + 1e-14)
+        gdb[i] = 10 * np.log10(eb / w.sum() + 1e-14) - ref
+    valid = ~np.isnan(share)
+    raw = np.full(B, -1, int)
+    raw[valid] = 0
+    raw[valid & (np.nan_to_num(gdb, nan=-120.0) >= -21.0) & (np.nan_to_num(share) >= 0.04)] = 1
+    raw[valid & (np.nan_to_num(share) >= 0.5)] = 2
+    st = raw.copy()
+    # an answer every other bar (call and response) is one stretch with the group, and a voice
+    # change shorter than 3 bars does not count
+    for a, b in runs(valid):
+        seg = raw[a:b]
+        m1 = ndi.uniform_filter1d((seg >= 1).astype(float), 3, mode="nearest") >= 0.5
+        m2 = ndi.uniform_filter1d((seg == 2).astype(float), 3, mode="nearest") >= 0.5
+        st[a:b] = smooth_states(np.where(m2, 2, np.where(m1, 1, 0)), {0: 3, 1: 3, 2: 3})
+    return st, share, gdb
+
+
+def voices_split(st: np.ndarray, inside: np.ndarray) -> int | None:
+    """The clearest change of voices in the song, as the highest state that still gets the lighter
+    daf: 0 = the lead alone is light, his group (behind him or answering) is strong; 1 = the lead
+    always has voices behind him, the group leading is strong. None = no clear change of voices."""
+    v = st[(st >= 0) & inside]
+    if len(v) < 12:
+        return None
+    c = [int(np.sum(v == k)) for k in (0, 1, 2)]
+    need = max(6, int(round(0.1 * len(v))))
+    if c[0] >= need and c[1] + c[2] >= need:
+        return 0
+    if c[1] >= need and c[2] >= need:
+        return 1
+    return None
+
+
+def phrase_breaks(voc_db: np.ndarray, act: np.ndarray, t0: np.ndarray, t1: np.ndarray, meter: int,
+                  ref: float, need_voice: bool = False) -> np.ndarray:
+    """How clearly the singing breaks (a breath or a pause) at the start of each bar, in dB (at most
+    30): how far the voice drops below its level around there, from 2½ beats before the bar line to
+    ½ beat after it (a line may start with a few words before the bar line). A sung line going on
+    across the bar line gives about 0.
+
+    ``need_voice``: one voice of several (the lead singer, or his group): it counts only where it
+    sings near the bar line (a line of it ends or starts there), never where it is silent all along."""
+    vs = ndi.uniform_filter1d(voc_db, size=max(1, int(0.05 * FPS)), mode="nearest")
+    n = len(vs)
+    out = np.zeros(len(t0))
+    for i, T in enumerate(t0):
+        beat = (t1[i] - T) / max(1, meter)
+        a, b = max(0, int((T - 2.5 * beat) * FPS)), min(n, int((T + 0.5 * beat) * FPS))
+        if b - a < 2:
+            continue
+        if need_voice and act[a:min(n, int((T + 1.0 * beat) * FPS))].sum() < int(0.1 * FPS):
+            continue
+        la, lb = max(0, int((T - 2.5) * FPS)), min(n, int((T + 2.5) * FPS))
+        m = act[la:lb]
+        local = float(np.median(voc_db[la:lb][m])) if m.sum() > 5 else ref - 30.0
+        out[i] = min(30.0, max(0.0, local - float(vs[a:b].min())))
+    return out
+
+
+def measure_voices(vocals: np.ndarray, lead: np.ndarray, an: dict, sr: int = config.SR) -> dict:
+    """Who sings in each bar of a song analysed before the lead singer and his group were apart:
+    the same measure analyze() makes, on the bars that analysis found (its beats, sections and
+    everything else stay as they are). Fills each bar's who / grp / grp_db, sharpens its line
+    breaks with each voice, and sets an["voices"]. Returns ``an``."""
+    y_voc = mono_asr(vocals, sr)
+    y_lead = mono_asr(lead, sr)[: len(y_voc)]
+    if len(y_lead) < len(y_voc):
+        y_lead = np.pad(y_lead, (0, len(y_voc) - len(y_lead)))
+    voc_db = to_db(rms_lin(y_voc))
+    ref = float(np.percentile(voc_db, 95))
+    act = clean_runs(voc_db > max(ref - 30.0, -55.0), min_on=int(0.12 * FPS), min_off=int(0.35 * FPS))
+    bars = an["bars"]
+    t0 = np.array([b["t0"] for b in bars], float)
+    t1 = np.array([b["t1"] for b in bars], float)
+    vocal_bar = np.array([bool(b.get("vocal")) for b in bars])
+    edge = np.array([bool(b.get("edge")) for b in bars])
+    duration = float(an["duration"])
+    inside = (t1 > 0.5) & (t0 < duration - 0.5)
+    meter = int(an.get("meter") or 4)
+    who, share, gdb = voice_parts(y_voc, y_lead, act, t0, t1, vocal_bar, ref)
+    split = voices_split(who, inside & ~edge)
+    if all("brk" in b for b in bars):
+        brk = np.array([float(b["brk"]) for b in bars])
+    else:
+        brk = phrase_breaks(voc_db, act, t0, t1, meter, ref)
+    for y in (y_lead, y_voc - y_lead):
+        v_db = to_db(rms_lin(y))
+        v_ref = float(np.percentile(v_db, 95))
+        v_act = clean_runs(v_db > max(v_ref - 30.0, -55.0), min_on=int(0.12 * FPS), min_off=int(0.35 * FPS))
+        brk = np.maximum(brk, phrase_breaks(v_db, v_act, t0, t1, meter, v_ref, need_voice=True))
+    for i, b in enumerate(bars):
+        b["brk"] = round(float(brk[i]), 1)
+        b["who"] = int(who[i])
+        b["grp"] = None if np.isnan(share[i]) else round(float(share[i]), 3)
+        b["grp_db"] = None if np.isnan(gdb[i]) else round(float(gdb[i]), 1)
+    an["voices"] = {"split": split, "counts": {str(k): int(np.sum(who[inside & ~edge] == k)) for k in (0, 1, 2)}}
+    return an
+
+
 # ----------------------------------------------------------------------------- main
 def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = config.SR, progress=None,
-            drums: np.ndarray | None = None, meter: str = "auto") -> dict:
+            drums: np.ndarray | None = None, meter: str = "auto", lead: np.ndarray | None = None) -> dict:
     """Full analysis. Inputs are (2, n) float arrays at ``sr``.
 
     ``drums``: percussion stem of the instrumental (Demucs), to follow where the original song's
-    rhythm plays and where it stops."""
+    rhythm plays and where it stops.
+    ``lead``: the lead singer alone (the rest of ``vocals`` is the group behind him), to follow
+    who sings."""
     p = progress or (lambda f: None)
     duration = mix.shape[1] / sr
     y_mix, y_voc, y_inst = mono_asr(mix, sr), mono_asr(vocals, sr), mono_asr(inst, sr)
@@ -917,6 +1043,32 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
             if b - a >= 2 and starts_section:
                 free[a:b] = True
 
+    # who sings (the lead singer alone, or his group with him / answering him), and how clearly the
+    # singing breaks at each bar line: the daf changes its strength only where a sung line ends
+    who, grp_share, grp_db, split = None, None, None, None
+    if lead is not None:
+        try:
+            y_lead = mono_asr(lead, sr)[: len(y_voc)]
+            if len(y_lead) < len(y_voc):
+                y_lead = np.pad(y_lead, (0, len(y_voc) - len(y_lead)))
+            who, grp_share, grp_db = voice_parts(y_voc, y_lead, act, t0, t1, vocal_bar, ref)
+            split = voices_split(who, inside & ~edge)
+        except Exception as e:  # noqa: BLE001 - optional refinement
+            log.warning("voice parts failed: %s", e)
+            who = None
+    brk = phrase_breaks(voc_db, act, t0, t1, meter, ref)
+    if who is not None:
+        # with a group humming under the lead the whole voice hardly breaks: a line of the lead
+        # or of his group ending (or starting) at the bar line is a break too
+        try:
+            for y in (y_lead, y_voc - y_lead):
+                v_db = to_db(rms_lin(y))
+                v_ref = float(np.percentile(v_db, 95))
+                v_act = clean_runs(v_db > max(v_ref - 30.0, -55.0), min_on=int(0.12 * FPS), min_off=int(0.35 * FPS))
+                brk = np.maximum(brk, phrase_breaks(v_db, v_act, t0, t1, meter, v_ref, need_voice=True))
+        except Exception as e:  # noqa: BLE001 - optional refinement
+            log.warning("voice breaks failed: %s", e)
+
     # silences = runs of non-vocal bars
     gaps = []
     vocal_idx = np.flatnonzero(vocal_bar)
@@ -966,7 +1118,12 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
             "beat": round(float(beat_str[i]), 2), "perc_state": int(perc_state[i]), "noperc": bool(noperc[i]),
             "edge": bool(edge[i]), "speech": bool(speechy[i]),
             "drums_db": round(float(dr_db[i]), 1) if dr_db is not None else None,
+            "brk": round(float(brk[i]), 1),
         })
+        if who is not None:
+            bars[-1]["who"] = int(who[i])
+            bars[-1]["grp"] = None if np.isnan(grp_share[i]) else round(float(grp_share[i]), 3)
+            bars[-1]["grp_db"] = None if np.isnan(grp_db[i]) else round(float(grp_db[i]), 1)
 
     groove = None
     if not acapella:
@@ -986,4 +1143,8 @@ def analyze(mix: np.ndarray, vocals: np.ndarray, inst: np.ndarray, sr: int = con
         "character_score": round(char_score, 3), "syllable_rate": round(syl_med, 2),
         "vocal_threshold_db": round(float(thr), 1), "bars": bars, "gaps": gaps,
         "vocal_segments": vseg, "curves": curves,
+        # who sings: None = no lead / group stems; split = the highest «who» state that gets the
+        # lighter daf (None: no clear change of voices in this song)
+        "voices": None if who is None else {
+            "split": split, "counts": {str(k): int(np.sum(who[inside & ~edge] == k)) for k in (0, 1, 2)}},
     }

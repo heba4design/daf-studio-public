@@ -13,10 +13,13 @@ import math
 import numpy as np
 
 from . import groove
+from . import words as wordcut
 
 LEVEL_NAMES = {0: "بدون دف", 1: "هادي", 2: "متوسط", 3: "حماسي"}
 KIND_NAMES = {"intro": "مقدمة", "verse": "مقطع", "chorus": "قفلة/كورس", "gap": "سكتة", "outro": "خاتمة", "free": "موّال حر",
               "quiet": "هدوء — الأصلية بدون إيقاع"}
+# a sung section of a song where the voices change, named by who sings in it
+VOICE_NAMES = {0: "المنشد", 1: "المنشد مع الفرقة", 2: "الفرقة"}
 # daf / claps loudness against the vocals (LU), by the song's character: a calm song gets a softer daf
 BALANCE = {"calm": {"daf": -5.5, "claps": -10.0}, "medium": {"daf": -3.5, "claps": -8.5},
            "energetic": {"daf": -2.5, "claps": -7.5}}
@@ -43,6 +46,7 @@ DEFAULTS = {
     "variation": "soul",  # soul = one groove phrased like a real player (answers, turns) | steady = the same bar all song
     "overrides": {},      # section id -> {"level": int, "claps": bool, "gap": "fill"|"trim"}
     "marks": [],          # the user's own marks, in source seconds: [{"t0", "t1", "kind": "cut"|"keep"|"silent"}]
+    "words": [],          # words the user took out, in source seconds: [{"t0", "t1", "mode": "beat"|"exact", "fade", "soft"}]
 }
 
 
@@ -111,13 +115,76 @@ def mark_on(marks: list[dict], kinds: tuple, a: float, b: float) -> str | None:
 
 
 # ----------------------------------------------------------------------------- sections
+def voices_split(an: dict) -> int | None:
+    """The song's clear change of voices (see analysis.voices_split), or None."""
+    v = an.get("voices") or {}
+    return v.get("split") if isinstance(v.get("split"), int) else None
+
+
+def two_voices(an: dict) -> bool:
+    """The song has a second voice (a group behind the lead singer, or answering him) clear enough
+    to get a volume of its own in the mixer. One singer all along = one voice."""
+    c = (an.get("voices") or {}).get("counts") or {}
+    alone, behind, group = (int(c.get(k, 0) or 0) for k in ("0", "1", "2"))
+    sung = alone + behind + group
+    return sung > 0 and behind + group >= max(4, round(0.08 * sung))
+
+
+def strong_voices(an: dict) -> list[bool | None]:
+    """Per bar: True = the group sings with the lead / answers him (the stronger daf), False = the
+    lead alone (the lighter daf), None = nobody sings or the song has no clear change of voices.
+    A sung bar with too little singing to judge follows the bar before it."""
+    split = voices_split(an)
+    out: list[bool | None] = []
+    for b in an["bars"]:
+        w = b.get("who", -1)
+        if split is None or not b["vocal"]:
+            out.append(None)
+        elif w is None or w < 0:
+            out.append(out[-1] if out else None)
+        else:
+            out.append(w > split)
+    return out
+
+
+def snap_to_breaks(sections: list[dict], bars: list[dict], reach: int) -> None:
+    """A change between two sung sections moves to the nearest bar line where the singing clearly
+    breaks (a breath or a pause), at most ``reach`` bars away: the daf never changes in the middle
+    of a sung line. The original's own percussion changes (light / none) stay where they are."""
+    for k in range(1, len(sections)):
+        a, b = sections[k - 1], sections[k]
+        if a["gap"] or b["gap"] or a["kind"] != "verse" or b["kind"] != "verse" or a.get("light") != b.get("light"):
+            continue
+        cut = b["start"]
+        here = float(bars[cut].get("brk", 0.0))
+        if here >= 12.0:
+            continue
+        lo, hi = max(a["start"] + 2, cut - reach), min(b["end"] - 2, cut + reach)
+        if lo > hi:
+            continue
+        best = max(range(lo, hi + 1), key=lambda c: float(bars[c].get("brk", 0.0)) - 1.5 * abs(c - cut))
+        if best != cut and float(bars[best].get("brk", 0.0)) >= here + 4.0:
+            a["end"] = b["start"] = best
+            b["id"] = f"s{best}"
+
+
 def build_sections(an: dict) -> list[dict]:
-    """Split the song into sections: vocal runs (split by structure label) and gaps."""
+    """Split the song into sections: vocal runs and gaps. A song where the voices clearly change
+    (the lead alone / his group with him) is split by who sings; otherwise by its structure label.
+    Changes between sung sections sit where a sung line ends."""
     bars = an["bars"]
+    strong = strong_voices(an)
+    by_voice = voices_split(an) is not None
     gap_of = {}
     for g in an["gaps"]:
         for i in range(g["start_bar"], g["end_bar"]):
             gap_of[i] = g
+
+    def key(i):
+        b = bars[i]
+        part = strong[i] if by_voice else b["label"]
+        return (part, b["free"], b.get("noperc", False), b.get("perc_state", 2) == 1)
+
     sections = []
     i, B = 0, len(bars)
     while i < B:
@@ -127,16 +194,18 @@ def build_sections(an: dict) -> list[dict]:
             sections.append({"id": f"s{i}", "start": i, "end": g["end_bar"], "kind": kind, "gap": True})
             i = g["end_bar"]
             continue
-        def key(b):
-            return (b["label"], b["free"], b.get("noperc", False), b.get("perc_state", 2) == 1)
-
         j = i + 1
-        while j < B and j not in gap_of and key(bars[j]) == key(bars[i]):
+        while j < B and j not in gap_of and key(j) == key(i):
             j += 1
         kind = "free" if bars[i]["free"] else ("quiet" if bars[i].get("noperc") else "verse")
         sections.append({"id": f"s{i}", "start": i, "end": j, "kind": kind, "gap": False, "label": bars[i]["label"],
-                         "light": bars[i].get("perc_state", 2) == 1})
+                         "light": bars[i].get("perc_state", 2) == 1, "strong": strong[i] if by_voice else None})
         i = j
+    snap_to_breaks(sections, bars, 1 if by_voice else 2)
+    for s in sections:  # who sings most in each sung section (its name in the UI)
+        ws = [bars[i].get("who", -1) for i in range(s["start"], s["end"])]
+        ws = [w for w in ws if w is not None and w >= 0]
+        s["voice"] = max(set(ws), key=ws.count) if (by_voice and ws and not s["gap"]) else None
     return sections
 
 
@@ -422,11 +491,18 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     # level of every sung section (verse or chorus); a short section between two sections of
     # the same level follows them, so the daf does not flicker between levels
     voc_secs = [x for x in sections if not x["gap"] and x["kind"] != "free" and not (follow and x["kind"] == "quiet")]
-    sec_lv = {x["id"]: apply_style(lab_levels.get(x.get("label"), 2), style, character) for x in voc_secs}
-    is_chorus = {x["id"]: lab_levels.get(x.get("label"), 2) >= 3 for x in voc_secs}
+    # a song where the voices clearly change: the lead singer alone gets the lighter daf, his group
+    # (singing with him or answering him) the stronger one with claps. Otherwise the song's sections.
+    by_voice = voices_split(an) is not None
+    if by_voice:
+        sec_lv = {x["id"]: chorus_lv if x.get("strong") else verse_lv for x in voc_secs}
+        is_chorus = {x["id"]: bool(x.get("strong")) for x in voc_secs}
+    else:
+        sec_lv = {x["id"]: apply_style(lab_levels.get(x.get("label"), 2), style, character) for x in voc_secs}
+        is_chorus = {x["id"]: lab_levels.get(x.get("label"), 2) >= 3 for x in voc_secs}
     for k in range(1, len(voc_secs) - 1):
         x, a, b = voc_secs[k], voc_secs[k - 1], voc_secs[k + 1]
-        if x["end"] - x["start"] < 8 and sec_lv[a["id"]] == sec_lv[b["id"]] != sec_lv[x["id"]]:
+        if x["end"] - x["start"] < (3 if by_voice else 8) and sec_lv[a["id"]] == sec_lv[b["id"]] != sec_lv[x["id"]]:
             sec_lv[x["id"]] = sec_lv[a["id"]]
             is_chorus[x["id"]] = is_chorus[a["id"]]
     bar_lv = {}
@@ -527,6 +603,8 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
                 c = True
             else:
                 c = lv == 3 or (lv == 2 and character == "energetic")
+                if by_voice and s.get("kind") in ("verse", "chorus"):
+                    c = lv >= 2 and bool(s.get("strong"))  # the claps come in with the group
             if "claps" in ov:
                 c = bool(ov["claps"]) and lv > 0
             pb["claps"] = c
@@ -577,6 +655,20 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             s["user_silent_seconds"] = round(sum(span(i) for i in idx if plan_bars[i].get("user_silent") and plan_bars[i]["keep"]), 2)
             if any(plan_bars[i]["keep"] and plan_bars[i]["claps"] for i in idx) != s.get("claps"):
                 s["claps"] = any(plan_bars[i]["keep"] and plan_bars[i]["claps"] for i in idx)
+    # a word taken out where the beat cannot go on ("exact"): the daf rests in the bars around the
+    # join and comes back on the next bar. A word cut on the beat changes nothing here: its bar is
+    # only made shorter when the song is put together.
+    words = wordcut.clean(st.get("words"), dur)
+    st["words"] = words
+    for w in words:
+        for pb in plan_bars:
+            b = bars[pb["i"]]
+            if w["mode"] == "exact" and pb["keep"] and b["t1"] > w["t0"] and b["t0"] < w["t1"]:
+                pb.update(level=0, claps=False, fill=False, word_rest=True)
+    if words and not any(pb["keep"] and min(bars[pb["i"]]["t1"], dur) > max(bars[pb["i"]]["t0"], 0.0) + 0.05
+                   and wordcut.pieces(max(bars[pb["i"]]["t0"], 0.0), min(bars[pb["i"]]["t1"], dur), words)
+                   for pb in plan_bars):
+        raise ValueError("الكلمات المحذوفة شالت الأغنية كلها. خلّ جزء منها على الأقل.")
     edge_cut = sum(span(pb["i"]) for pb in plan_bars
                    if bars[pb["i"]].get("edge") and not pb["keep"] and pb.get("user") != "cut" and bars[pb["i"]]["t0"] < dur - 0.05)
     for s in sections:  # recount what each silence lost
@@ -633,6 +725,8 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     cut = sum(1 for s in sections if s["gap"] and s.get("trimmed_bars", 0) > 0)
     for s in sections:
         s["name"] = KIND_NAMES.get(s["kind"], s["kind"])
+        if s.get("voice") is not None and s["kind"] in ("verse", "chorus"):
+            s["name"] = VOICE_NAMES.get(s["voice"], s["name"])
         s["level_name"] = LEVEL_NAMES.get(s.get("level", 0), "")
         s["t0"] = round(max(0.0, bars[s["start"]]["t0"]), 3)
         s["t1"] = round(min(dur, bars[s["end"] - 1]["t1"]), 3)
@@ -650,6 +744,7 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
             "edge_trimmed_seconds": round(edge_cut, 1),
             "user_cut_seconds": round(user["cut"], 1), "user_keep_seconds": round(user["keep"], 1),
             "user_silent_seconds": round(user["silent"], 1), "marks": len(marks),
+            "words": len(words), "words_seconds": round(wordcut.total(words), 1),
             "bars_kept": len(kept), "bars_total": sum(1 for b in bars if b["t0"] < dur - 0.05),
         },
     }

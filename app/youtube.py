@@ -89,15 +89,24 @@ def _forget(dst_dir: Path) -> None:
     shutil.rmtree(config.CACHE_DIR / "yt-dlp", ignore_errors=True)
 
 
-def download(url: str, dst_dir: Path, progress=None, on_retry=None) -> tuple[Path, str]:
-    """``on_retry(n, total)`` is called before try number n (2, 3…) when the site refused the download."""
+def download(url: str, dst_dir: Path, progress=None, on_retry=None, on_length=None) -> tuple[Path, str]:
+    """``on_retry(n, total)`` is called before try number n (2, 3…) when the site refused the download.
+    ``on_length(seconds)``: the song's length, as soon as the site tells it (for the time left)."""
     import yt_dlp
 
     if not url.lower().startswith(("http://", "https://")):
         raise ValueError("الرابط لازم يبدأ بـ http أو https")
     dst_dir.mkdir(parents=True, exist_ok=True)
 
+    told = []
+
     def hook(d):
+        if on_length and not told and (d.get("info_dict") or {}).get("duration"):
+            told.append(True)
+            try:
+                on_length(float(d["info_dict"]["duration"]))
+            except (TypeError, ValueError):
+                pass
         if progress and d.get("status") == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             if total:

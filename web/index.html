@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>استوديو الدف</title>
+<script>
+  /* the theme (black or white) and the language (Arabic or English) before anything shows */
+  (function () {
+    var d = document.documentElement, th = "dark", lg = "ar";
+    try { th = localStorage.getItem("daf-theme") || "dark"; lg = localStorage.getItem("daf-lang") || "ar"; } catch (e) { }
+    d.setAttribute("data-theme", th === "light" ? "light" : "dark");
+    d.lang = lg === "en" ? "en" : "ar"; d.dir = lg === "en" ? "ltr" : "rtl";
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,7 +28,7 @@
         <circle cx="32" cy="32" r="21" class="skin"/>
         <g class="rings" fill="currentColor"><circle cx="32" cy="4.5" r="3"/><circle cx="59.5" cy="32" r="3"/><circle cx="32" cy="59.5" r="3"/><circle cx="4.5" cy="32" r="3"/></g>
       </svg>
-      <span><b>استوديو الدف</b><small>شيل الموسيقى… وخلّ الدف يزيّنها</small></span>
+      <span><b>استوديو الدف</b><small>دف وتصفيق بدل الموسيقى</small></span>
     </a>
     <nav class="tabs" role="tablist">
       <button data-tab="studio" class="active">الاستوديو</button>
@@ -27,53 +36,60 @@
       <button data-tab="history">أعمالي</button>
       <button data-tab="about">عن الموقع</button>
     </nav>
-    <div class="status" id="status" title="حالة النظام"><span class="dot"></span><span class="txt">جارٍ التشغيل…</span></div>
+    <div class="top-tools">
+      <div class="status" id="status" title="حالة النظام"><span class="dot"></span><span class="txt">جارٍ التشغيل…</span></div>
+      <button class="tool-btn" id="theme-btn" type="button" title="الوضع الفاتح" aria-label="الوضع الفاتح">
+        <svg class="ico i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="ico i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool-btn lang-btn" id="lang-btn" type="button" lang="en" title="English">EN</button>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
   <!-- ======================= STUDIO ======================= -->
   <section id="tab-studio" class="tab active">
-    <div id="upload-view">
+    <div id="upload-view" class="upload">
       <div class="hero">
-        <h1>حوّل أي أغنية إلى <span class="hl">نسخة بالدف</span> في دقيقة</h1>
-        <p>نشيل الموسيقى بالذكاء الاصطناعي، ونقيس الإيقاع والسكتات وسرعة الكلام، ونضيف دف وتصفيق على مقاس الأغنية.</p>
+        <h1>حوّل أي أغنية إلى <span class="hl">نسخة بالدف</span></h1>
+        <p>نشيل الموسيقى بالذكاء الاصطناعي، ونقيس الإيقاع والسكتات وسرعة الكلام، ونضيف دف وتصفيق حقيقي على مقاس الأغنية.</p>
       </div>
 
-      <div class="card upload-card">
+      <!-- one box for the song: a file (drop or choose) or a link, and the button right there -->
+      <div class="composer">
         <label class="drop" id="drop">
           <input type="file" id="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.webm,.mp4,.mov,.mkv" hidden>
-          <svg viewBox="0 0 24 24" class="ico-lg"><path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <b>اسحب الأغنية هنا أو اضغط لاختيار ملف</b>
-          <span class="muted">صوت أو فيديو: MP3، WAV، M4A، MP4…</span>
-          <span class="file-name" id="file-name"></span>
+          <span class="drop-ico" data-ic="upload"></span>
+          <span class="drop-txt">
+            <b id="drop-title">اسحب الأغنية هنا أو اضغط لاختيار ملف</b>
+            <span class="muted" id="drop-sub">صوت أو فيديو: MP3، WAV، M4A، MP4…</span>
+          </span>
+          <button type="button" class="icon-btn hidden" id="file-clear" title="إزالة الملف" aria-label="إزالة الملف" data-ic="x"></button>
         </label>
-        <div class="or"><span>أو</span></div>
-        <div class="url-row">
-          <input type="url" id="url" placeholder="حط رابط الأغنية — للاستخدام الشخصي" dir="ltr">
+        <div class="composer-bar">
+          <div class="url-field"><span data-ic="link"></span><input type="url" id="url" placeholder="أو رابط الأغنية — للاستخدام الشخصي" aria-label="رابط الأغنية" dir="ltr"></div>
+          <button class="btn primary big" id="start" disabled title="يبدأ بعد اختيار ملف أو وضع رابط"><span data-ic="play"></span>بدء المعالجة</button>
         </div>
+      </div>
 
-        <div class="settings" id="settings"></div>
+      <div class="quick" id="quick"></div>
+      <div class="options hidden" id="options">
+        <div class="opt-tabs" id="opt-tabs" role="tablist"></div>
+        <div class="opt-body" id="settings"></div>
+      </div>
 
-        <details class="advanced">
-          <summary>إعدادات متقدمة</summary>
-          <div class="adv-grid" id="advanced"></div>
-        </details>
-
-        <div class="actions">
-          <button class="btn primary big" id="start" disabled>
-            <svg viewBox="0 0 24 24" class="ico"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-            ابدأ المعالجة
-          </button>
-          <span class="muted" id="start-hint">اختر ملف أو حط رابط</span>
-        </div>
+      <div class="notice-strip">
+        <span class="ns-ic" data-ic="info"></span>
+        <span>دف وتصفيق فقط · للاستخدام الشخصي · نشر أي أغنية صادرة من الموقع ممنوع · الكلمات المخالفة للدين ما يحلّلها الدف</span>
+        <a href="#notice" class="notice-link">اقرأ التنبيه</a>
       </div>
 
       <div class="features">
-        <div class="feat"><i>🎙️</i><b>فصل نقي للصوت</b><span>أدق نموذج مفتوح حالياً (MelBand‑Roformer) يشيل الموسيقى ويبقي الصوت.</span></div>
-        <div class="feat"><i>🥁</i><b>دف على مقاس الأغنية</b><span>يقيس السرعة والمازورة ويختار إيقاع هادي أو حماسي لكل مقطع.</span></div>
-        <div class="feat"><i>✂️</i><b>سكتات ذكية</b><span>السكتة الطويلة يا تتعبّى بدف، يا تنقص بدون ما يختل الإيقاع.</span></div>
-        <div class="feat"><i>👏</i><b>تصفيق أيادي حقيقي</b><span>خمسة أصوات تصفيق، في القفلات والمقاطع الحماسية، والتحكم فيه بيدك.</span></div>
+        <div class="feat"><span class="ic" data-ic="mic"></span><b>فصل نقي للصوت</b><span>نموذج ذكاء اصطناعي يشيل الموسيقى ويبقي الصوت، ونموذج ثاني يفصل المنشد عن الفرقة.</span></div>
+        <div class="feat"><span class="ic" data-ic="daf"></span><b>دف على مقاس الأغنية</b><span>يقيس السرعة والمازورة، ويخف الدف وقت المنشد لحاله ويقوى مع الفرقة، وما يتغيّر إلا عند نهاية جملة.</span></div>
+        <div class="feat"><span class="ic" data-ic="cut"></span><b>سكتات ذكية</b><span>السكتة الطويلة يا تتعبّى بدف، يا تنقص بدون ما يختل الإيقاع.</span></div>
+        <div class="feat"><span class="ic" data-ic="clap"></span><b>تصفيق أيادي حقيقي</b><span>أصوات تصفيق حقيقية، في القفلات ومع الفرقة، والتحكم فيه باليد.</span></div>
       </div>
     </div>
 
@@ -83,6 +99,7 @@
         <div class="prog-pct" id="prog-pct">0%</div>
       </div>
       <div class="bar"><div id="prog-bar"></div></div>
+      <div class="prog-eta hidden" id="prog-eta"><span data-ic="clock"></span><span id="prog-eta-txt"></span></div>
       <ol class="steps" id="prog-steps"></ol>
       <div class="prog-err hidden" id="prog-err"></div>
       <div class="actions"><button class="btn ghost" id="prog-back">رجوع</button></div>
@@ -95,69 +112,209 @@
 
   <!-- ======================= LIBRARY ======================= -->
   <section id="tab-library" class="tab">
-    <div class="lib-head">
+    <div class="page-head">
       <div>
         <h1>موسوعة الدف</h1>
         <p class="muted" id="lib-sub">ضربات وإيقاعات حقيقية مستخرجة من أغاني الدف، مع الإيقاعات العربية الأساسية.</p>
       </div>
+    </div>
+    <div class="card lib-bar">
+      <div class="pads">
+        <button class="pad dum" data-cls="dum"><b>دُم</b><small>J</small></button>
+        <button class="pad tak" data-cls="tak"><b>تَك</b><small>K</small></button>
+        <button class="pad clap" data-cls="clap"><b>تصفيق</b><small>L</small></button>
+      </div>
+      <div class="pads-title"><b>جرّب الدف باليد</b><span class="muted">بالضغط على الأزرار أو بالكيبورد: <kbd>J</kbd> دم · <kbd>K</kbd> تك · <kbd>L</kbd> تصفيق</span></div>
       <div class="lib-tools">
         <label title="تغيّر سرعة النمط فقط — صوت الدف نفسه ما يتغيّر أبداً">سرعة النمط <input type="range" id="lib-tempo" min="0.6" max="1.4" step="0.05" value="1"><span id="lib-tempo-val">الأصلية</span></label>
         <label>الطقم <select id="lib-kit"></select></label>
         <label>التصفيق <select id="lib-clap"></select></label>
       </div>
     </div>
-    <div class="card pads-card">
-      <div class="pads-title"><b>جرّب الدف بيدك</b><span class="muted">اضغط على الأزرار أو استخدم الكيبورد: <kbd>J</kbd> دم · <kbd>K</kbd> تك · <kbd>L</kbd> تصفيق</span></div>
-      <div class="pads">
-        <button class="pad dum" data-cls="dum"><b>دُم</b><small>J</small></button>
-        <button class="pad tak" data-cls="tak"><b>تَك</b><small>K</small></button>
-        <button class="pad clap" data-cls="clap"><b>تصفيق</b><small>L</small></button>
+    <div class="lib-nav">
+      <div class="seg lib-seg" id="lib-seg" role="tablist">
+        <button type="button" class="on" data-lib="fam">إيقاعات الموسوعة <span class="cnt" id="fam-count"></span></button>
+        <button type="button" data-lib="builtin">الإيقاعات العربية الأساسية</button>
+        <button type="button" data-lib="clap">أصوات التصفيق</button>
       </div>
+      <span class="muted mini" id="lib-note"></span>
     </div>
-    <h2 class="sec-title">إيقاعات الموسوعة <span class="muted" id="fam-count"></span></h2>
-    <div class="fam-grid" id="fam-grid"></div>
-    <h2 class="sec-title">الإيقاعات العربية الأساسية</h2>
-    <div class="fam-grid" id="builtin-grid"></div>
-    <h2 class="sec-title">أصوات التصفيق <span class="muted">تصفيق أيادي حقيقي، بدون دف تحته وبدون أي تعديل</span></h2>
-    <div class="fam-grid" id="clap-grid"></div>
+    <div class="fam-grid lib-pane" id="fam-grid" data-lib="fam"></div>
+    <div class="fam-grid lib-pane hidden" id="builtin-grid" data-lib="builtin"></div>
+    <div class="fam-grid lib-pane hidden" id="clap-grid" data-lib="clap"></div>
   </section>
 
-  <!-- ======================= HISTORY ======================= -->
+  <!-- ======================= MY SONGS ======================= -->
   <section id="tab-history" class="tab">
-    <h1>أعمالي</h1>
-    <div id="history-list" class="history"></div>
+    <div class="page-head">
+      <div>
+        <h1>أعمالي</h1>
+        <p class="muted">كل الأغاني محفوظة هنا على هذا الجهاز.</p>
+      </div>
+      <button class="btn primary" type="button" id="hist-new"><span data-ic="plus"></span>أغنية جديدة</button>
+    </div>
+    <div id="history-list" class="card history"></div>
   </section>
 
   <!-- ======================= ABOUT ======================= -->
   <section id="tab-about" class="tab">
-    <div class="card prose">
-      <h1>كيف يشتغل استوديو الدف؟</h1>
-      <ol>
-        <li><b>فصل الصوت:</b> نموذج MelBand‑Roformer يعزل صوت المنشد عن كل الآلات (نقاء الصوت ~12.6dB، أعلى من Demucs).</li>
-        <li><b>التحليل:</b> نحدد الإيقاع والمازورة (Beat This!)، ونقيس علو الصوت وانخفاضه، وسرعة المقاطع، ونلقى السكتات اللي خلّفتها الموسيقى.</li>
-        <li><b>التقسيم:</b> نقسم الأغنية لمقاطع (مقطع/كورس/مقدمة/سكتة) حسب التشابه والطاقة، ونكتشف الموال الحر عشان ما نحط عليه دف.</li>
-        <li><b>إيقاع الأصلية:</b> نفصل طبول الأغنية الأصلية ونعرف وين يشتغل إيقاعها ووين يوقف، والدف يتبعه: يسكت وقت الموال ووين ما تسكت الطبول.</li>
-        <li><b>الأغاني الهادية:</b> طابع الأغنية يعتمد أكثر شي على سرعة الكلمات، فالطربية الهادية تاخذ دف خفيف بدون تصفيق، وبنص السرعة إذا كان الغناء بطيء والنبض سريع.</li>
-        <li><b>زوائد الكليبات:</b> نفرّق بين الغناء والكلام من ثبات طبقة الصوت، ونقص الكلام والمؤثرات والصورة بدون صوت قبل الأغنية وبعدها (من الصوت والفيديو).</li>
-        <li><b>اختيار الإيقاع:</b> نقيس وين كانت ضربات الموسيقى الأصلية داخل المازورة، ونختار من الموسوعة إيقاع الدف الأقرب لها ولسرعة الأغنية.</li>
-        <li><b>التوزيع:</b> إيقاع واحد متزن طول الأغنية؛ تتغيّر بس شدّته بين المقاطع الهادية والحماسية، والتصفيق بنمط واحد كذلك، و"الرول" فقط قبل الدخول على مقطع أقوى.</li>
-        <li><b>روح الدف:</b> نفس الإيقاع ونفس السرعة، بس مو نفس المازورة مكررة: مثل العازف الحقيقي، كل رابع مازورة فيها لمسة خفيفة، وآخر الجملة لفّة أكبر، وبداية الجملة أقوى شوي. التنويع مأخوذ من تسجيل الإيقاع نفسه في الموسوعة (ضربات عزفها العازف فعلاً)، وكل ضربة هي صوت الدف الحقيقي بدون أي تعديل، يتغيّر بس علوّها. والخيار «ثابت» موجود لمن يبي نفس المازورة بالضبط.</li>
-        <li><b>إحساس الأغنية:</b> «حزينة» تعطي دف أخف وأهدى وثابت، صوته تحت صوت المنشد بوضوح، بدون تصفيق ولا لفّات، يدخل بهدوء بعد الموال وينتهي بضربة هادية. و«سعيدة» تعطي دف أنشط. و«تلقائي» يقرّر من الأغنية نفسها.</li>
-        <li><b>الوزن السداسي (٦/٨):</b> الأغاني المتمايلة يُعرف وزنها من طبول الأغنية الأصلية، والدف يمشي على نبضها الهادي، كل عدّة فيها ثلاث نقرات. ولو الأغنية بدون موسيقى، فيه خيار «وزن الإيقاع ← سداسي».</li>
-        <li><b>السكتات:</b> القصيرة والمتوسطة يكمّلها الدف بنفس النمط، والطويلة تنقص على حدود المازورة عشان ما يختل الإيقاع.</li>
-        <li><b>التحديد باليد:</b> ممكن تحديد الأجزاء اللي تنقص، والأماكن اللي يسكت فيها الدف، وترجيع أي جزء قصّه الموقع. قبل ما ينضاف الدف (صوت المنشد بس، بدون موسيقى) أو بعد ما تجهز النتيجة. التحديد يتقرّب لأقرب مازورة عشان يبقى الإيقاع موزون.</li>
-        <li><b>صوت الدف طبيعي:</b> نستخدم ضربات دف وتصفيق حقيقية كما سُجّلت — بدون صدى، وبدون تغيير طبقة الصوت أو سرعته، وبدون أي مؤثر. المكساج يضبط العلو فقط على ‎-14 LUFS (المعيار المعتمد في منصات الاستماع).</li>
-      </ol>
-      <h2>موسوعة الدف</h2>
-      <p>كل تسجيل في الموسوعة يعطينا طقم ضربات (دم، تك) وإيقاعاته المتكررة بثلاث شدّات، ومعها خمسة أصوات تصفيق أيادي حقيقي، كل تصفيقة مقصوصة وحدها بدون دف تحتها. الأطقم اللي فيها جلاجل (صوت معدني يشبه الجرس) انشالت، فكل الأطقم دف صافي. ما فيه أي صوت مُصنّع بالكمبيوتر: كل الضربات دف وتصفيق حقيقي كما سُجّلت.</p>
-      <h2>ملاحظة الحقوق</h2>
-      <p class="muted">الموقع مصمم للاستخدام الشخصي على الجهاز. لنشره للعامة، الأفضل تسجيل ضربات دف خاصة (دم، تك، تصفيق) أو شراء عينات دف مرخّصة بدل العينات المستخرجة من التسجيلات التجارية، وتعطيل خيار الروابط.</p>
+    <div class="about">
+      <div class="card about-intro">
+        <div class="only-ar">
+          <h1>عن استوديو الدف</h1>
+          <p>استوديو الدف يشيل الموسيقى من الأغنية بالذكاء الاصطناعي، ويبقي صوت الغناء، ويضيف عليه دف وتصفيق حقيقي على مقاس الأغنية. كل شي يشتغل على الجهاز نفسه، وما ينرفع أي ملف لأي مكان.</p>
+        </div>
+        <div class="only-en" lang="en">
+          <h1>About Daf Studio</h1>
+          <p>Daf Studio removes the music from a song with AI, keeps the singing, and adds real daf and hand claps made to fit the song. Everything runs on this computer, and no file is uploaded anywhere.</p>
+        </div>
+      </div>
+
+      <div class="card about-notice" id="notice-about"></div>
+
+      <h2 class="about-h"><span class="only-ar">كيف يشتغل؟</span><span class="only-en" lang="en">How does it work?</span></h2>
+      <div class="how-grid only-ar">
+        <div class="how"><span class="ic" data-ic="mic"></span><b>فصل الصوت</b><span>نموذج ذكاء اصطناعي يعزل صوت الغناء عن كل الآلات، ونموذج ثاني يفصل صوت المنشد عن الفرقة اللي وراه.</span></div>
+        <div class="how"><span class="ic" data-ic="ruler"></span><b>قياس الأغنية</b><span>نقيس السرعة والمازورة، وعلو الصوت، وسرعة الكلام، والسكتات، ومتى يشتغل إيقاع الأغنية الأصلية ومتى يوقف (مثل الموال).</span></div>
+        <div class="how"><span class="ic" data-ic="voices"></span><b>الجمل والأصوات</b><span>شدّة الدف ما تتغيّر في نص جملة: تتغيّر بس عند نَفَس أو سكتة، أو لما يتغيّر المغني. المنشد لحاله دف أخف، والفرقة دف أقوى مع تصفيق.</span></div>
+        <div class="how"><span class="ic" data-ic="daf"></span><b>إيقاع متزن وفيه روح</b><span>إيقاع واحد بنفس السرعة طول الأغنية، مع لمسات خفيفة مثل العازف الحقيقي، ولفّة قبل الدخول على مقطع أقوى. والخيار «ثابت» يكرر نفس المازورة بالضبط.</span></div>
+        <div class="how"><span class="ic" data-ic="moon"></span><b>إحساس الأغنية</b><span>«حزينة» دف أهدى وأخف بدون تصفيق ولا لفّات، و«سعيدة» دف أنشط، و«تلقائي» يقرّر من الأغنية نفسها.</span></div>
+        <div class="how"><span class="ic" data-ic="cut"></span><b>السكتات والقص</b><span>السكتة القصيرة يكمّلها الدف، والطويلة تنقص على حدود المازورة عشان ما يختل الإيقاع. والتحديد باليد متاح: قص جزء، أو تسكيت الدف فيه، أو ترجيع جزء قصّه الموقع.</span></div>
+        <div class="how"><span class="ic" data-ic="film"></span><b>زوائد الكليبات</b><span>الكلام والمؤثرات والصورة بدون صوت قبل الأغنية وبعدها تنقص من الصوت والفيديو.</span></div>
+        <div class="how"><span class="ic" data-ic="speaker"></span><b>صوت طبيعي</b><span>ضربات دف وتصفيق حقيقية كما سُجّلت: بدون صدى، وبدون تغيير طبقة أو سرعة، وبدون أي صوت مصنّع. المكساج يغيّر العلو فقط.</span></div>
+      </div>
+      <div class="how-grid only-en" lang="en">
+        <div class="how"><span class="ic" data-ic="mic"></span><b>Separating the voice</b><span>An AI model isolates the singing from every instrument, and a second model separates the lead singer from the group behind him.</span></div>
+        <div class="how"><span class="ic" data-ic="ruler"></span><b>Measuring the song</b><span>We measure the tempo and the bars, how loud the singing is, how fast the words come, the silences, and where the original song's rhythm plays or stops (such as a free mawwal).</span></div>
+        <div class="how"><span class="ic" data-ic="voices"></span><b>Lines and voices</b><span>The daf never changes its strength in the middle of a sung line: only at a breath or a pause, or when the singer changes. The lead singer alone gets a lighter daf; the group gets a stronger daf with claps.</span></div>
+        <div class="how"><span class="ic" data-ic="daf"></span><b>A steady rhythm with soul</b><span>One rhythm at one tempo through the whole song, with light touches like a real player, and a roll before a stronger part. The “Steady” option repeats exactly the same bar.</span></div>
+        <div class="how"><span class="ic" data-ic="moon"></span><b>The song's feeling</b><span>“Sad” gives a calmer, lighter daf without claps or rolls, “Happy” a livelier daf, and “Auto” decides from the song itself.</span></div>
+        <div class="how"><span class="ic" data-ic="cut"></span><b>Silences and cuts</b><span>A short silence is filled by the daf, and a long one is cut on whole bars so the rhythm stays even. Marking by hand is possible too: cut a part, silence the daf in it, or bring back a part the site cut.</span></div>
+        <div class="how"><span class="ic" data-ic="film"></span><b>Video clip extras</b><span>Talking, sound effects and silent pictures before and after the song are cut from the audio and the video.</span></div>
+        <div class="how"><span class="ic" data-ic="speaker"></span><b>A natural sound</b><span>Real daf strokes and claps exactly as recorded: no echo, no change of pitch or speed, and no computer-made sound. The mix only changes the volume.</span></div>
+      </div>
+
+      <div class="card about-lib">
+        <div class="only-ar">
+          <h2>موسوعة الدف</h2>
+          <p>كل تسجيل في الموسوعة يعطينا طقم ضربات (دم، تك) وإيقاعاته المتكررة بثلاث شدّات، ومعها أصوات تصفيق أيادي حقيقي، كل تصفيقة مقصوصة وحدها بدون دف تحتها. الأطقم اللي فيها جلاجل (صوت معدني يشبه الجرس) انشالت، فكل الأطقم دف صافي، وما فيه أي صوت مصنّع بالكمبيوتر.</p>
+        </div>
+        <div class="only-en" lang="en">
+          <h2>The daf library</h2>
+          <p>Each recording in the library gives a kit of strokes (dum, tak) and its repeating rhythms at three strengths, with real hand claps, each clap cut on its own with no daf under it. Kits with jingles (a metal sound like a bell) were removed, so every kit is pure daf, with no computer-made sound.</p>
+        </div>
+      </div>
     </div>
   </section>
 </main>
 
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <span>استوديو الدف · دف وتصفيق فقط · للاستخدام الشخصي</span>
+    <a href="#notice" class="notice-link">التنبيه</a>
+  </div>
+</footer>
+
+<!-- the player bar along the bottom: the song open in the studio (its result, or the voice while marking) -->
+<div class="tbar hidden" id="tbar" role="region" aria-label="المشغّل">
+  <div class="wrap tbar-inner">
+    <div class="tb-song">
+      <span class="tb-art" data-ic="daf"></span>
+      <span class="tb-meta"><b id="tb-title"></b><small id="tb-sub"></small></span>
+    </div>
+    <div class="tb-main">
+      <button class="play" id="tb-play" type="button" aria-label="تشغيل"></button>
+      <div class="tb-seek" dir="ltr">
+        <span id="tb-cur">0:00</span>
+        <input type="range" id="tb-seek" min="0" max="1000" step="1" value="0" aria-label="مكان التشغيل">
+        <span id="tb-dur">0:00</span>
+      </div>
+    </div>
+    <div class="tb-end"><span id="tb-loading" class="hidden">يحمّل الصوت…</span><span id="tb-keys"><kbd>Space</kbd> تشغيل وإيقاف</span></div>
+  </div>
+</div>
+
+<!-- the notice: shown on the first visit (it needs an OK), and on the about page -->
+<div id="notice-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="تنبيه مهم قبل الاستخدام">
+  <div class="modal-box">
+    <div class="modal-body" id="notice-modal-body"></div>
+    <div class="modal-foot">
+      <label class="check"><input type="checkbox" id="notice-agree"> <span>قرأت التنبيه، وألتزم إن الاستخدام شخصي وما أنشر أي أغنية صادرة من الموقع</span></label>
+      <button class="btn primary" id="notice-ok" type="button" disabled>موافق</button>
+    </div>
+  </div>
+</div>
+
+<template id="notice-tpl">
+  <div class="notice-doc">
+    <div class="only-ar">
+      <h2>تنبيه مهم قبل الاستخدام</h2>
+      <h3>١. الموقع دف وتصفيق فقط</h3>
+      <p>استوديو الدف يشيل الموسيقى من الأغنية، ويضيف بدالها ضربات دف وتصفيق أيادي حقيقية فقط: بدون أي آلة ثانية، وبدون جلاجل، وبدون أي صوت مصنّع بالكمبيوتر.</p>
+      <h3>٢. ذكاء اصطناعي، وكل شخص مرجعه أذنه</h3>
+      <p>فصل الصوت وتوزيع الدف يتمّان بالذكاء الاصطناعي، فممكن تبقى بقايا موسيقى خفيفة، أو يصير خطأ في مكان. وكل شخص مرجعه أذنه: إذا سمع أي أثر لموسيقى، فالأولى يترك المقطع أو يقصّه.</p>
+      <h3>٣. نيّة الموقع</h3>
+      <p>نيّة ناشر الموقع الإفادة: إن الناس يستبدلون الأغاني اللي فيها موسيقى في الأعراس والاحتفالات بدف حلال.</p>
+      <h3>٤. حكم الدف والتصفيق: الأحاديث وأقوال العلماء</h3>
+      <p class="src">نقل مختصر مع مصادره، والفتوى يُرجع فيها لأهل العلم.</p>
+      <ul>
+        <li>«فصلُ ما بين الحرامِ والحلالِ الدُّفُّ والصوتُ»، يعني في إعلان النكاح. رواه الترمذي (1088) وحسّنه، وحسّنه الألباني. <a href="https://dorar.net/h/Ini7aYcY" target="_blank" rel="noopener noreferrer">الدرر السنية</a></li>
+        <li>في يوم العيد ضربت جاريتان بالدف في بيت النبي صلى الله عليه وسلم، وقال لأبي بكر: «إن لكل قوم عيداً، وهذا عيدنا». رواه البخاري (952، 987) ومسلم (892). <a href="https://dorar.net/h/YPxrjOvv" target="_blank" rel="noopener noreferrer">الدرر السنية</a></li>
+        <li>ولما رجع النبي صلى الله عليه وسلم سالماً من إحدى غزواته، قال لجارية نذرت أن تضرب بالدف بين يديه: «إن كنتِ نذرتِ فاضربي، وإلا فلا». رواه الترمذي (3690) وصحّحه الألباني. <a href="https://dorar.net/h/4xcLUIbr" target="_blank" rel="noopener noreferrer">الدرر السنية</a></li>
+        <li>وبقية آلات الموسيقى (المعازف) جاء فيها الوعيد في حديث رواه البخاري (5590). <a href="https://dorar.net/h/1s54U2ew" target="_blank" rel="noopener noreferrer">الدرر السنية</a></li>
+      </ul>
+      <ul>
+        <li><b>الشيخ ابن عثيمين:</b> لا يفتي للرجال باستعمال الدف بل ينهى عنه، وإن كان بعض العلماء يرى جوازه لهم كالنساء، ونصّ على ذلك الإمام أحمد. وفي التصفيق في الحفلات قال إن تركه أولى وأحسن، لكنه ليس بحرام.
+          <span class="src"><a href="https://binothaimeen.net/ar/voice_library/lessonDetails/%D8%A7%D9%84%D8%B9%D9%84%D9%85%20%D9%88%D8%A7%D9%84%D8%AF%D8%B9%D9%88%D8%A9%20%D9%88%D8%A7%D9%84%D8%A7%D8%AD%D8%AA%D8%B3%D8%A7%D8%A8/%D8%A7%D9%84%D9%85%D9%88%D8%B9%D8%B8%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A3%D8%B9%D8%B1%D8%A7%D8%B3%20%D9%88%D8%AD%D9%83%D9%85%20%D8%A7%D9%84%D8%AF%D9%81%20%D9%84%D9%84%D8%B1%D8%AC%D8%A7%D9%84%20%20/1409f2ab-1351-4926-a9e0-41cc4249e9ef" target="_blank" rel="noopener noreferrer">موقع الشيخ: الدف للرجال</a> · <a href="https://islamqa.info/ar/answers/105450" target="_blank" rel="noopener noreferrer">التصفيق (منقول عن موقعه)</a></span></li>
+        <li><b>اللجنة الدائمة للإفتاء:</b> ضرب الدف إنما يجوز للنساء في حفل الزواج إعلاناً للنكاح، في محيط النساء، أما الرجال فلا يجوز لهم ضرب الدفوف ولا غيرها من أنواع اللهو (فتاوى اللجنة الدائمة 26/258).
+          <span class="src"><a href="https://dorar.net/feqhia/4428" target="_blank" rel="noopener noreferrer">الموسوعة الفقهية</a></span></li>
+      </ul>
+      <p><b>هل الدف يجوز في كل وقت؟</b> النصوص جاءت في العرس والعيد وقدوم الغائب. ودف النساء في العرس مستحب عند جمهور الفقهاء، وبعضهم ألحق بالعرس الختان والولادة ومناسبات الفرح، وبعضهم اقتصر على ما ورد: فالشيخ ابن باز قال إنه في الأعراس فقط، أو ما تفعله البنات الصغار في العيد. وما وجدنا عند أحد من العلماء المذكورين إباحته في كل وقت. والرجوع في ذلك لأهل العلم. <a href="https://dorar.net/feqhia/4430" target="_blank" rel="noopener noreferrer">الموسوعة الفقهية</a> · <a href="https://islamqa.info/ar/answers/586655" target="_blank" rel="noopener noreferrer">الإسلام سؤال وجواب</a></p>
+      <p><b>الدف المضاف بالذكاء الاصطناعي:</b> في جواب لموقع «الإسلام سؤال وجواب» (2025): لا حرج في إدخال صوت الدف على الأناشيد بالذكاء الاصطناعي إذا كانت الأناشيد بكلام مباح. <a href="https://islamqa.info/ar/answers/586655" target="_blank" rel="noopener noreferrer">الجواب</a></p>
+      <h3>٥. الكلمات قبل الدف</h3>
+      <p>إضافة الدف ما تخلي سماع الأغنية حلال. فيه أغاني كلماتها تخالف الدين: حلف بغير الله، أو كلمات شركية، أو معتقدات خاطئة مثل التنجيم والأبراج وقراءة الفنجان. ولما قالت جارية وهي تضرب بالدف «وفينا نبي يعلم ما في غد»، قال لها النبي صلى الله عليه وسلم: «دعي هذه» (رواه البخاري 5147). فالانتباه للكلمات لازم، والأغنية اللي كلماتها مخالفة تُترك ولو صار معها دف. <a href="https://dorar.net/h/sipNUY7x" target="_blank" rel="noopener noreferrer">الدرر السنية</a></p>
+      <h3>٦. للاستخدام الشخصي فقط</h3>
+      <p>استعمال الموقع شخصي فقط، ونشر أي أغنية صادرة منه ممنوع تماماً: لا رفع على المنصات، ولا مشاركة عامة، ولا بيع.</p>
+      <h3>٧. براءة الذمة</h3>
+      <p>ناشر الموقع بريء الذمة من كل شخص يستخدم الموقع بطريقة محرّمة، والمسؤولية على من يستخدمه. والغرض الأكبر من الموقع الإفادة.</p>
+    </div>
+    <div class="only-en" lang="en">
+      <h2>Important notice before use</h2>
+      <h3>1. Daf and claps only</h3>
+      <p>Daf Studio removes the music from a song and puts only real daf strokes and real hand claps in its place: no other instrument, no jingles, and no computer-made sound.</p>
+      <h3>2. Made by AI — each person's own ear is the judge</h3>
+      <p>The voice separation and the daf arrangement are done by AI, so faint traces of music may remain, or something may go wrong in places. Each person's own ear is the reference: if any trace of music can be heard, it is better to leave that part out or cut it.</p>
+      <h3>3. The site's intention</h3>
+      <p>The publisher's intention is to be of benefit: that people replace songs with music at weddings and celebrations with a permissible (halal) daf.</p>
+      <h3>4. The ruling on the daf and clapping: hadiths and scholars' views</h3>
+      <p class="src">A short summary with its sources. For a fatwa, refer to the scholars.</p>
+      <ul>
+        <li>“What separates the lawful from the unlawful is the daf and the voice,” meaning in announcing a marriage. Narrated by al-Tirmidhi (1088), who graded it hasan; al-Albani also graded it hasan. <a href="https://dorar.net/h/Ini7aYcY" target="_blank" rel="noopener noreferrer">Dorar</a></li>
+        <li>On the day of Eid, two girls played the daf in the house of the Prophet (peace be upon him), and he said to Abu Bakr: “Every people has its Eid, and this is our Eid.” Al-Bukhari (952, 987) and Muslim (892). <a href="https://dorar.net/h/YPxrjOvv" target="_blank" rel="noopener noreferrer">Dorar</a></li>
+        <li>When the Prophet (peace be upon him) returned safely from a campaign, he told a girl who had vowed to play the daf before him: “If you vowed, then play; otherwise, do not.” Al-Tirmidhi (3690), graded sahih by al-Albani. <a href="https://dorar.net/h/4xcLUIbr" target="_blank" rel="noopener noreferrer">Dorar</a></li>
+        <li>The other musical instruments (ma'azif) are warned against in a hadith narrated by al-Bukhari (5590). <a href="https://dorar.net/h/1s54U2ew" target="_blank" rel="noopener noreferrer">Dorar</a></li>
+      </ul>
+      <ul>
+        <li><b>Sheikh Ibn Uthaymeen:</b> he did not give a fatwa allowing men to use the daf, and forbade it, although some scholars hold it is permitted for men as for women, and Imam Ahmad stated so. On clapping at celebrations, he said leaving it is better, but it is not forbidden.
+          <span class="src">(Arabic) <a href="https://binothaimeen.net/ar/voice_library/lessonDetails/%D8%A7%D9%84%D8%B9%D9%84%D9%85%20%D9%88%D8%A7%D9%84%D8%AF%D8%B9%D9%88%D8%A9%20%D9%88%D8%A7%D9%84%D8%A7%D8%AD%D8%AA%D8%B3%D8%A7%D8%A8/%D8%A7%D9%84%D9%85%D9%88%D8%B9%D8%B8%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A3%D8%B9%D8%B1%D8%A7%D8%B3%20%D9%88%D8%AD%D9%83%D9%85%20%D8%A7%D9%84%D8%AF%D9%81%20%D9%84%D9%84%D8%B1%D8%AC%D8%A7%D9%84%20%20/1409f2ab-1351-4926-a9e0-41cc4249e9ef" target="_blank" rel="noopener noreferrer">His site: the daf for men</a> · <a href="https://islamqa.info/ar/answers/105450" target="_blank" rel="noopener noreferrer">Clapping (quoted from his site)</a></span></li>
+        <li><b>The Permanent Committee for Fatwa:</b> playing the daf is permitted only for women at a wedding celebration, to announce the marriage, among women; men may not play the daf or any other kind of entertainment instrument (Fatawa of the Permanent Committee 26/258).
+          <span class="src">(Arabic) <a href="https://dorar.net/feqhia/4428" target="_blank" rel="noopener noreferrer">Encyclopedia of Fiqh</a></span></li>
+      </ul>
+      <p><b>Is the daf permitted at any time?</b> The texts came about weddings, Eid, and the return of someone absent. Most jurists hold the daf is recommended for women at weddings; some added circumcision, births and other happy occasions, and others kept to what the texts mention — Sheikh Ibn Baz said it is for weddings only, or what young girls do on Eid. None of the scholars cited here was found to permit it at any time. For this, refer to the scholars. <a href="https://dorar.net/feqhia/4430" target="_blank" rel="noopener noreferrer">Encyclopedia of Fiqh (Arabic)</a> · <a href="https://islamqa.info/ar/answers/586655" target="_blank" rel="noopener noreferrer">IslamQA (Arabic)</a></p>
+      <p><b>A daf added by AI:</b> an answer on IslamQA (2025) says there is no harm in adding a daf sound to nasheeds with AI if their words are permissible. <a href="https://islamqa.info/ar/answers/586655" target="_blank" rel="noopener noreferrer">The answer (Arabic)</a></p>
+      <h3>5. The words come before the daf</h3>
+      <p>Adding a daf does not make listening to a song permissible. Some songs have words against the religion: swearing by other than Allah, words of shirk (associating others with Allah), or false beliefs such as astrology, horoscopes and coffee-cup reading. When a girl playing the daf sang “Among us is a Prophet who knows what tomorrow brings,” the Prophet (peace be upon him) told her: “Leave this” (al-Bukhari 5147). So paying attention to the words is a must, and a song whose words go against the religion should be left, even with a daf. <a href="https://dorar.net/h/sipNUY7x" target="_blank" rel="noopener noreferrer">Dorar</a></p>
+      <h3>6. Personal use only</h3>
+      <p>The site is for personal use only. Publishing any song made with it is strictly forbidden: no uploading to platforms, no public sharing, and no selling.</p>
+      <h3>7. Disclaimer</h3>
+      <p>The publisher of the site is free of responsibility before Allah for anyone who uses the site in a forbidden way; the responsibility lies with the user. The main purpose of the site is to be of benefit.</p>
+    </div>
+  </div>
+</template>
+
 <div id="popover" class="popover hidden"></div>
 <div id="toast" class="toast hidden"></div>
+<script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
