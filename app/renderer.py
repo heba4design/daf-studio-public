@@ -471,4 +471,29 @@ def render(an: dict, plan: dict, vocals_src: np.ndarray, lib: dict, gate: bool =
         lead = Pedalboard([HighpassFilter(cutoff_frequency_hz=70)])(lead, SR).astype(np.float32)  # as the vocals
         out["lead"] = lead
         out["back"] = (voc - lead).astype(np.float32)
+    # no silence at the end: the song stops once the last sound (the last word, the final stroke ringing
+    # out) has died away
+    n_end = end_of_sound([out[k] for k in ("vocals", "daf", "claps")])
+    for k in ("vocals", "daf", "claps", "lead", "back"):
+        if k in out:
+            out[k] = out[k][:, :n_end]
     return out
+
+
+def end_of_sound(parts: list[np.ndarray], floor_db: float = -55.0, keep: float = 0.3) -> int:
+    """Where the song really ends: the last moment anything is heard (above ``floor_db`` under its
+    loudest moments), and ``keep`` seconds after it so nothing is cut short."""
+    n = max(p.shape[1] for p in parts)
+    mix = np.zeros(n, np.float32)
+    for p in parts:
+        mix[: p.shape[1]] += np.abs(p).max(axis=0)
+    hop = int(0.01 * SR)
+    m = len(mix) // hop
+    if m == 0:
+        return n
+    fr = mix[: m * hop].reshape(m, hop).max(axis=1)
+    ref = float(np.percentile(fr, 99)) or 1.0
+    heard = np.flatnonzero(fr > ref * 10 ** (floor_db / 20))
+    if not len(heard):
+        return n
+    return int(min(n, (heard[-1] + 1) * hop + keep * SR))

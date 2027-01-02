@@ -47,7 +47,7 @@ DEFAULTS = {
     "overrides": {},      # section id -> {"level": int, "claps": bool, "gap": "fill"|"trim"}
     "marks": [],          # the user's own marks, in source seconds: [{"t0", "t1", "kind": "cut"|"keep"|"silent"}]
     "words": [],          # words the user took out, in source seconds: [{"t0", "t1", "mode": "beat"|"exact", "fade", "soft"}]
-    "mutes": [],          # one voice silenced, in source seconds: [{"t0", "t1", "voice": "lead"|"back", "fade"}]
+    "mutes": [],          # a voice silenced, in source seconds: [{"t0", "t1", "voice": "lead"|"back"|"all", "fade"}]
 }
 
 
@@ -284,17 +284,15 @@ def groove_match(pattern: dict, profile: dict | None) -> float | None:
 
 
 # ----------------------------------------------------------------------------- family choice
-def choose_family(an: dict, lib: dict, settings: dict, character: str | None = None, mood: str = "auto") -> dict:
+def rank_families(an: dict, lib: dict, character: str | None = None, mood: str = "auto") -> list[dict]:
+    """Every rhythm that can go with the song, the best first: [{"fam", "score", "tempo" (octaves
+    away), "same_feel", "same_character", "groove" (-1..1 or None)}]. The same scores that pick the
+    rhythm by itself («تلقائي»), kept so the next best ones can be suggested."""
     character = character or an["character"]
-    fams = lib.get("families", []) + lib.get("builtin", [])
-    want = settings.get("family", "auto")
-    if want != "auto":
-        for f in fams:
-            if f["id"] == want:
-                return f
     feel = an["feel"]
     bpm = an["bpm"]
-    best, best_score = None, -1e9
+    order = {"calm": 0, "medium": 1, "energetic": 2}
+    out: list[dict] = []
     for f in lib.get("families", []):
         if not f["patterns"].get("2"):
             continue
@@ -306,7 +304,6 @@ def choose_family(an: dict, lib: dict, settings: dict, character: str | None = N
         score = -d * 3.0
         score += 0.6 if f.get("feel") == feel else -1.5
         # a calm song gets a calm rhythm: the character matters as much as a close tempo
-        order = {"calm": 0, "medium": 1, "energetic": 2}
         score -= (1.0 if mood == "sad" else 0.5) * abs(order.get(f.get("character"), 1) - order.get(character, 1))
         # a steady, clear groove: dum on the first step, and a main pattern the song really repeats
         main = f["patterns"]["2"][0]
@@ -319,12 +316,13 @@ def choose_family(an: dict, lib: dict, settings: dict, character: str | None = N
         score += 0.5 * min(1.0, main.get("count", 0) / bars_total * 2.0)
         # follow the original song's own rhythm when its music had a clear beat
         prof = an.get("groove")
+        m = None
         if prof and prof.get("clarity", 0) > 0.2 and abs(math.log2(bpm / fb)) < 0.35:
             m = groove_match(main, prof)
             if m is not None:
                 score += 1.5 * m * min(1.0, prof["clarity"] / 0.45)
-        if score > best_score:
-            best, best_score = f, score
+        out.append({"fam": f, "score": score, "tempo": d, "same_feel": f.get("feel") == feel,
+                    "same_character": f.get("character", "medium") == character, "groove": m})
     # the basic Arabic rhythms compete only when the song's own rhythm clearly points to one
     prof = an.get("groove")
     if prof and prof.get("clarity", 0) > 0.2:
@@ -335,13 +333,78 @@ def choose_family(an: dict, lib: dict, settings: dict, character: str | None = N
             if m is None:
                 continue
             score = 0.6 - 0.3 + 0.3 - 0.35 + 1.5 * m * min(1.0, prof["clarity"] / 0.45)
-            if score > best_score:
-                best, best_score = f, score
-    if best is None:
-        # no library yet -> a built-in rhythm that matches the feel
-        name = "b_sixeight" if feel == "triplet" else ("b_malfuf" if bpm >= 120 else "b_maqsum")
-        best = next((f for f in lib.get("builtin", []) if f["id"] == name), lib.get("builtin", [{}])[0])
-    return best
+            out.append({"fam": f, "score": score, "tempo": 0.0, "same_feel": True, "same_character": None, "groove": m})
+    out.sort(key=lambda r: -r["score"])  # stable: on a tie the first one stays first, as before
+    return out
+
+
+def choose_family(an: dict, lib: dict, settings: dict, character: str | None = None, mood: str = "auto") -> dict:
+    fams = lib.get("families", []) + lib.get("builtin", [])
+    want = settings.get("family", "auto")
+    if want != "auto":
+        for f in fams:
+            if f["id"] == want:
+                return f
+    ranked = rank_families(an, lib, character, mood)
+    if ranked:
+        return ranked[0]["fam"]
+    # no library yet -> a built-in rhythm that matches the feel
+    feel, bpm = an["feel"], an["bpm"]
+    name = "b_sixeight" if feel == "triplet" else ("b_malfuf" if bpm >= 120 else "b_maqsum")
+    return next((f for f in lib.get("builtin", []) if f["id"] == name), lib.get("builtin", [{}])[0])
+
+
+def song_feel(an: dict, st: dict) -> tuple[str, str]:
+    """The song's character and mood as the arrangement uses them (a sad song counts as calm)."""
+    mood = st.get("mood") if st.get("mood") in MOODS else "auto"
+    character = an["character"]
+    if mood == "sad":
+        character = "calm"
+    elif mood == "happy" and character == "calm":
+        character = "medium"
+    return character, mood
+
+
+def suggest_daf(an: dict, lib: dict, st: dict, current: str, tried: list[str]) -> dict | None:
+    """Another daf that suits the song, chosen (not at random): the best rhythm after the current one
+    and those already tried, with its own real daf sound, and why it suits the song (codes)."""
+    character, mood = song_feel(an, st)
+    ranked = rank_families(an, lib, character, mood)
+    skip = set(tried) | {current}
+    cands = [r for r in ranked if r["fam"]["id"] not in skip]
+    if not cands:
+        return None
+    r = cands[0]
+    f = r["fam"]
+    cur = next((x["fam"] for x in ranked if x["fam"]["id"] == current), None) or next(
+        (x for x in lib.get("families", []) + lib.get("builtin", []) if x["id"] == current), None)
+
+    def strokes(fam: dict | None) -> int:
+        try:
+            return sum(1 for h in fam["patterns"]["2"][0]["hits"] if h[1] != "clap" and h[2] >= 0.3)
+        except (TypeError, KeyError, IndexError):
+            return 0
+
+    why = []
+    if r["groove"] is not None and r["groove"] > 0.3:
+        why.append("groove")
+    if r["tempo"] < 0.12:
+        why.append("tempo")
+    if r["same_character"]:
+        why.append("character:" + character)
+    main = f["patterns"]["2"][0]
+    if any(h[0] == 0 and h[1] == "dum" for h in main["hits"]):
+        why.append("steady")
+    a, b = strokes(f), strokes(cur)
+    if cur is not None and a and b:
+        if a < b - 1:
+            why.append("simpler")
+        elif a > b + 1:
+            why.append("richer")
+    from . import library as _library
+    kit = f.get("kit") if _library.kit_meta(lib, f.get("kit") or "") else None
+    return {"family": f["id"], "family_name": f.get("name", ""), "kit": kit, "why": why,
+            "rank": len(ranked) - len(cands) + 1, "total": len(ranked)}
 
 
 def groove_set(fam: dict) -> dict:
@@ -448,13 +511,8 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
     dur = an["duration"]
     # the mood the user picked: a sad song gets a calm, light, steady daf (no claps, no rolls, the
     # daf comes in softly); a happy one at least a medium daf with claps on the chorus
-    mood = st.get("mood") if st.get("mood") in MOODS else "auto"
+    character, mood = song_feel(an, st)
     st["mood"] = mood
-    character = an["character"]
-    if mood == "sad":
-        character = "calm"
-    elif mood == "happy" and character == "calm":
-        character = "medium"
     style = st["style"]
     if mood == "sad" and style == "auto":
         style = "calm"
@@ -526,7 +584,9 @@ def make_plan(an: dict, lib: dict, settings: dict | None = None) -> dict:
                 keep_idx = idx[n - n_keep:] if n_keep else []
                 role = "intro"
             elif s["kind"] == "outro":
-                n_keep = n if mode == "fill" else (1 if mode == "trim" else min(n, 2))
+                # after the last word the song ends: the daf closes with its final stroke right there
+                # (no bars of daf alone), unless the user asked to keep the silences («عبّي»)
+                n_keep = n if mode == "fill" else 0
                 keep_idx = idx[:n_keep]
                 role = "outro"
             else:

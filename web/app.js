@@ -653,10 +653,10 @@ class VoicePlayer {
     const out = gainNode || this.ctx.destination;
     const s = this.ctx.createBufferSource(); s.buffer = this.buf;
     const ms = (this.mutes || []).filter((m) => m.t1 + 0.1 > from && m.t0 - 0.1 < from + len);
-    if (!this.lead || !ms.length) { s.connect(out); s.start(when, from, len); return [s]; }
-    const l = this.ctx.createBufferSource(); l.buffer = this.lead;
+    if (!ms.length || (!this.lead && !ms.some((m) => m.voice === "all"))) { s.connect(out); s.start(when, from, len); return [s]; }
+    const l = this.lead ? this.ctx.createBufferSource() : null; if (l) l.buffer = this.lead;
     const gv = this.ctx.createGain(), gl = this.ctx.createGain();
-    s.connect(gv); gv.connect(out); l.connect(gl); gl.connect(out);
+    s.connect(gv); gv.connect(out); if (l) { l.connect(gl); gl.connect(out); }
     const w = (tt, voice) => {
       let x = 0;
       for (const m of ms) if (m.voice === voice) {
@@ -668,11 +668,13 @@ class VoicePlayer {
     const pts = new Set([from, from + len]);
     for (const m of ms) { const f = m.fade || 0.03; for (const p of [m.t0 - f / 2, m.t0 + f / 2, m.t1 - f / 2, m.t1 + f / 2]) if (p > from && p < from + len) pts.add(p); }
     [...pts].sort((a, b) => a - b).forEach((p, i) => {
-      const at = when + (p - from), wb = w(p, "back"), wl = w(p, "lead");
+      const wa = w(p, "all"), at = when + (p - from);
+      const wb = l ? Math.max(w(p, "back"), wa) : wa, wl = l ? Math.max(w(p, "lead"), wa) : wa;
       if (i === 0) { gv.gain.setValueAtTime(1 - wb, at); gl.gain.setValueAtTime(wb - wl, at); }
       else { gv.gain.linearRampToValueAtTime(1 - wb, at); gl.gain.linearRampToValueAtTime(wb - wl, at); }
     });
     s.start(when, from, len);
+    if (!l) return [s];
     if (from < this.lead.duration - 0.01) l.start(when, from, Math.min(len, this.lead.duration - from));
     return [s, l];
   }
@@ -846,6 +848,7 @@ function drawPlayheads() {
   const markOn = markViewOn();
   const p = markOn ? state.voice : state.player;
   const now = p && p.dur ? p.time() : 0;
+  lyricsTick(markOn, p, now);
   if (markOn) {
     edFrame(p, now);
     paintTbar(p, now);
@@ -886,6 +889,184 @@ $("#tb-play").addEventListener("click", () => { const p = activePlayer(); if (!p
 $("#tb-seek").addEventListener("input", (e) => { TB.dragging = true; const p = activePlayer(); if (p && p.dur) $("#tb-cur").textContent = fmt((e.target.value / 1000) * p.duration()); });
 $("#tb-seek").addEventListener("change", (e) => { TB.dragging = false; const p = activePlayer(); if (p && p.dur) p.seek((e.target.value / 1000) * p.duration()); _lastHead = ""; });
 (function loop() { drawPlayheads(); requestAnimationFrame(loop); })();
+
+/* ====================================================================== the words of the song
+   Written once per song by a speech model from the voice alone, each word with its time (the song's own
+   seconds). A word takes the song there: in the result (through its runs), or in the editor, where it is
+   also selected (shift: up to it) so it can be removed. Double click: correct it by hand. */
+// one box in the result page and one in the editor: each keeps its own words (card._els) and lit word
+var LY = { job: null, data: null, q: "", poll: 0, follow: true };
+function lyricsCard(job, where) {
+  const card = h("div", { class: (where === "editor" ? "ly-box" : "card") + " lyrics-card", "data-where": where });
+  if (LY.job !== job.id) { LY.job = job.id; LY.data = null; LY.q = ""; }
+  paintLyricsBox(job, card);
+  if (job.lyrics === "done" && !LY.data) loadLyrics(job);
+  else if (job.lyrics === "queued" || job.lyrics === "running") pollLyrics(job);
+  return card;
+}
+async function loadLyrics(job) {
+  try {
+    LY.data = await api.get(`/api/jobs/${job.id}/file/lyrics.json?v=${Date.now()}`);
+  } catch (e) { LY.data = null; }
+  if (state.job === job) paintLyrics(job);
+}
+async function startLyrics(job, again = false) {
+  try {
+    const j = await api.post(`/api/jobs/${job.id}/lyrics${again ? "?again=true" : ""}`);
+    Object.assign(job, { lyrics: j.lyrics, lyrics_progress: j.lyrics_progress, lyrics_note: j.lyrics_note });
+    paintLyrics(job); pollLyrics(job);
+  } catch (e) { toast(e.message, true); }
+}
+async function pollLyrics(job) {
+  const seq = ++LY.poll;
+  for (;;) {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    if (seq !== LY.poll || state.job !== job) return;
+    let r; try { r = await api.get(`/api/jobs/${job.id}`); } catch { continue; }
+    if (seq !== LY.poll || state.job !== job) return;
+    Object.assign(job, { lyrics: r.lyrics, lyrics_progress: r.lyrics_progress, lyrics_note: r.lyrics_note, lyrics_words: r.lyrics_words });
+    if (r.lyrics === "done") { LY.data = null; await loadLyrics(job); return; }
+    paintLyrics(job);
+    if (r.lyrics !== "queued" && r.lyrics !== "running") return;
+  }
+}
+// the parts removed (they are not in the result any more)
+function lyGone(w) { return (state.words || []).some((o) => w.t0 < o.t1 - 0.02 && w.t1 > o.t0 + 0.02); }
+function paintLyrics(job) { for (const c of document.querySelectorAll(".lyrics-card")) paintLyricsBox(job, c); }
+function paintLyricsBox(job, card) {
+  const where = card.dataset.where, ed = where === "editor";
+  card.innerHTML = ""; card._els = []; card._cur = -1;
+  const head = h("div", { class: "card-head" + (ed ? " sub" : "") },
+    h(ed ? "h3" : "h2", {}, t("كلمات الأغنية")),
+    h("span", { class: "muted" }, ed
+      ? t("الضغط على كلمة يحددها وينقلك لها · Shift مع الضغط يحدد لين الكلمة · دبل كلك يصححها")
+      : t("الضغط على أي كلمة ينقلك لمكانها في الأغنية · دبل كلك يصححها")));
+  card.append(head);
+  const st = job.lyrics;
+  if (st === "queued" || st === "running") {
+    const f = Math.max(0.02, +job.lyrics_progress || 0);
+    card.append(h("div", { class: "ly-wait" },
+      h("div", { class: "bar" }, h("i", { style: `width:${Math.round(f * 100)}%` })),
+      h("span", { class: "muted mini" }, st === "queued" ? t("بالانتظار…") : (job.lyrics_note ? t(job.lyrics_note) : t`يكتب الكلمات… ${Math.round(f * 100)}%`))));
+    return;
+  }
+  if (st !== "done" || !LY.data) {
+    const go = h("button", { type: "button", class: "btn primary small" }, t("📝 اكتب كلمات الأغنية"));
+    go.addEventListener("click", () => { go.disabled = true; startLyrics(job, st === "failed"); });
+    card.append(h("div", { class: "ly-empty" },
+      st === "failed" ? h("div", { class: "notice soft" }, t("ما قدر يكتب الكلمات هالمرة. جرّب مرة ثانية.")) : null,
+      h("div", { class: "row" }, go,
+        h("span", { class: "muted mini" }, t("مرة وحدة لكل أغنية، وتاخذ تقريبًا ربع مدة الأغنية. أول مرة ينزل نموذج الكلمات (حوالي 3 جيجا)."))),
+      st === "done" ? h("span", { class: "muted mini" }, t("يحمّل الكلمات…")) : null));
+    return;
+  }
+  const data = LY.data;
+  if (!data.words.length) {
+    card.append(h("div", { class: "muted mini" }, t("ما لقى كلام مغنّى واضح في هذي الأغنية.")));
+  }
+  // search: the words that match light up, Enter goes to the next one
+  const q = h("input", { type: "search", class: "ly-search", placeholder: t("دوّر على كلمة…"), value: LY.q, "aria-label": t("دوّر على كلمة") });
+  const qn = h("span", { class: "muted mini ly-qn" });
+  const follow = h("label", { class: "ly-follow muted mini" },
+    h("input", { type: "checkbox", ...(LY.follow ? { checked: "" } : {}) }), h("span", {}, t("تابع الكلمة الحالية")));
+  follow.querySelector("input").addEventListener("change", (e) => { LY.follow = e.target.checked; });
+  const again = h("button", { type: "button", class: "link-btn" }, t("اكتبها من جديد"));
+  again.addEventListener("click", () => { if (confirm(t("تنكتب الكلمات من جديد، وتروح تصحيحاتك. أكمل؟"))) startLyrics(job, true); });
+  card.append(h("div", { class: "ly-tools" }, q, qn, h("span", { class: "grow" }), follow, again));
+  const box = h("div", { class: "ly-text", dir: "rtl" });
+  data.lines.forEach((ln) => {
+    const line = h("div", { class: "ly-line" });
+    for (const i of ln) {
+      const w = data.words[i];
+      const gone = !ed && lyGone(w);
+      const el = h("span", { class: "ly-w" + (gone ? " gone" : "") + (w.orig ? " fixed" : ""), title: gone ? t("انحذفت من النتيجة") : fmtS(w.t0) }, w.w);
+      el._i = i;
+      el.addEventListener("click", (e) => lyGo(job, i, e.shiftKey, where));
+      el.addEventListener("dblclick", (e) => { e.preventDefault(); lyEdit(job, el, i); });
+      card._els[i] = el;
+      line.append(el, " ");
+    }
+    box.append(line);
+  });
+  card.append(box,
+    h("p", { class: "muted mini ly-note" }, t("الكلمات مكتوبة آليًا من صوت الغناء، وممكن بعضها يغلط خصوصًا مع المد واللهجة. الكلمة اللي تصححها تنحفظ.")));
+  let hits = [], hit = -1;
+  const find = () => {
+    LY.q = q.value.trim();
+    const norm = (x) => x.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    const n = norm(LY.q);
+    hits = []; hit = -1;
+    card._els.forEach((el, i) => { if (!el) return; const on = !!n && norm(data.words[i].w).includes(n); el.classList.toggle("hit", on); if (on) hits.push(i); });
+    qn.textContent = n ? (hits.length ? t`${hits.length} مرة` : t("ما لقيتها")) : "";
+  };
+  q.addEventListener("input", find);
+  q.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !hits.length) return;
+    e.preventDefault();
+    hit = (hit + (e.shiftKey ? -1 : 1) + hits.length) % hits.length;
+    const i = hits[hit];
+    qn.textContent = t`${hit + 1} من ${hits.length}`;
+    lyGo(job, i, false, where);
+    card._els[i].scrollIntoView({ block: "nearest" });
+  });
+  if (LY.q) find();
+}
+// a word takes the song there (in the editor it is also selected, to remove it)
+function lyGo(job, i, extend, where) {
+  const w = LY.data && LY.data.words[i]; if (!w) return;
+  if (where === "editor") {
+    const s = extend && ED.sel ? [Math.min(ED.sel[0], w.t0), Math.max(ED.sel[1], w.t1)] : [w.t0, w.t1];
+    ED.sel = s; paintSelbar(); edShow(s[0], s[1]);
+    const v = state.voice; if (v && v.dur) { v.seek(s[0]); if (!v.playing) v.play(); }
+    return;
+  }
+  const p = state.player; if (!p || !p.dur) return;
+  if (lyGone(w)) { toast(t("هذي الكلمة انحذفت من النتيجة")); return; }
+  p.seek(srcToOut(w.t0, (job.result && job.result.runs) || []));
+  if (!p.playing) p.play();
+}
+function lyEdit(job, el, i) {
+  const w = LY.data.words[i];
+  const inp = h("input", { type: "text", class: "ly-edit", value: w.w, dir: "rtl", size: Math.max(3, w.w.length + 1) });
+  el.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true;
+    const txt = inp.value.trim();
+    if (!save || txt === w.w) { inp.replaceWith(el); return; }
+    try {
+      LY.data = await api.post(`/api/jobs/${job.id}/lyrics/word`, { i, text: txt });
+      paintLyrics(job);
+    } catch (e) { toast(e.message, true); inp.replaceWith(el); }
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") finish(false); });
+  inp.addEventListener("blur", () => finish(true));
+}
+// the word being sung now lights up (and the words scroll to it while playing)
+function lyricsTick(markOn, p, now) {
+  if (!LY || !LY.data || !p || !p.dur) return;
+  const card = document.querySelector(`.lyrics-card[data-where="${markOn ? "editor" : "result"}"]`);
+  if (!card || !card._els || !card._els.length) return;
+  let t0 = now;
+  if (!markOn) t0 = outToSrc(now, (state.job && state.job.result && state.job.result.runs) || []);
+  const ws = LY.data.words;
+  let lo = 0, hi = ws.length - 1, k = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (ws[m].t0 <= t0 + 0.02) { k = m; lo = m + 1; } else hi = m - 1; }
+  if (k >= 0 && t0 > ws[k].t1 + 0.6) k = -1; // between lines: nothing lit
+  if (k === card._cur) return;
+  if (card._cur >= 0 && card._els[card._cur]) card._els[card._cur].classList.remove("now");
+  card._cur = k;
+  const el = k >= 0 ? card._els[k] : null;
+  if (!el) return;
+  el.classList.add("now");
+  if (LY.follow && p.playing) {
+    const box = el.closest(".ly-text");
+    if (box) {
+      const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (r.top < b.top + 8 || r.bottom > b.bottom - 8) box.scrollTop += r.top - b.top - box.clientHeight / 3;
+    }
+  }
+}
 
 /* ====================================================================== marks: the user's cuts and daf silences */
 const MARK_LAYER = { cut: "cut", keep: "cut", silent: "daf" };
@@ -1019,7 +1200,8 @@ const ED = { mode: "before", v0: 0, span: 0, sel: null, hover: null, drag: null,
   hist: [], redo: [], ver: 0, key: "", layer: null, layerKey: "", ovLayer: null, ovKey: "", busy: false, open: {} };
 const ED_MIN_SPAN = 1.5; // the closest view: about a second and a half across the page
 const WORD_COL = "#d9485f";
-const MUTE_COL = { lead: "#5b9be6", back: "#a77fe0" };
+const MUTE_COL = { lead: "#5b9be6", back: "#a77fe0", all: "#e08a4a" };
+const MUTE_NAME = () => ({ lead: t("🎤 المنشد مشال"), back: t("👥 الفرقة مشالة"), all: t("🤫 الصوت مسكّت") });
 const edDur = () => (state.voice && state.voice.dur) || (state.srcPeaks && state.srcPeaks.duration) || (state.job && state.job.duration) || 0;
 const fmtS = (s) => { if (!isFinite(s) || s < 0) s = 0; const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r.toFixed(1).padStart(4, "0")}`; };
 const secs = (s) => t`${s.toFixed(s < 10 ? 2 : 1)} ث`;
@@ -1060,6 +1242,7 @@ async function enterEditor(job) {
     ED.beats = info.beats || [];
     ED.two = !!info.two_voices;
     renderMutesList(); paintSelbar();
+    loadMizmar(job);
   } catch (e) { toast(e.message, true); }
   if (!state.srcPeaks) { try { state.srcPeaks = await api.get(base + "peaks_src.json"); } catch (e) { toast(t("تعذّر رسم الموجة: ") + e.message, true); } }
   if (state.job !== job) return;
@@ -1067,15 +1250,20 @@ async function enterEditor(job) {
   window.onresize = redrawLanes;
   refreshPlan();
   state.voice = state.voice || new VoicePlayer();
+  await edLoadVoice(job);
+  if (state.job === job) ld.classList.add("hidden");
+}
+// the voice the editor plays (the whole voice, and the lead singer alone when the song has him apart)
+async function edLoadVoice(job) {
+  const base = `/api/jobs/${job.id}/file/`, v = state.voice;
   try {
-    await state.voice.load(base + "voice.flac?v=" + Date.now(), ED.two ? base + "lead_voice.flac?v=" + Date.now() : null);
-    state.voice.mutes = state.mutes;
+    await v.load(base + "voice.flac?v=" + Date.now(), ED.two ? base + "lead_voice.flac?v=" + Date.now() : null);
     if (state.job !== job) return;
-    ED.mip = edMipmap(state.voice.buf); ED.ver++;
-    $("#tb-dur").textContent = fmt(state.voice.duration());
+    v.mutes = state.mutes;
+    ED.mip = edMipmap(v.buf); ED.ver++;
+    $("#tb-dur").textContent = fmt(v.duration());
     if (!ED.span) edFit();
   } catch (e) { toast(e.message, true); }
-  if (state.job === job) ld.classList.add("hidden");
 }
 function buildEditor(job) {
   const before = ED.mode === "before";
@@ -1109,14 +1297,18 @@ function buildEditor(job) {
       h("div", { class: "canvas-wrap ed-main", id: "ed-main" }, h("canvas")),
       h("div", { class: "ed-selbar hidden", id: "ed-selbar" }),
       edLegend(),
+      lyricsCard(job, "editor"),
       h("div", { class: "ed-panels" },
         h("div", { class: "words-panel" },
           h("div", { class: "card-head sub" }, h("h3", {}, t("الكلمات والأجزاء المحذوفة"), " ", h("span", { class: "muted", id: "words-n" }, "")),
             h("span", { class: "muted" }, t("تنشال مع وقتها من كل الأصوات، والدف يتوزع من جديد"))),
           h("div", { class: "marks-list", id: "words-list" }),
-          h("div", { class: "card-head sub mutes-head" }, h("h3", {}, t("صوت واحد مشال"), " ", h("span", { class: "muted", id: "mutes-n" }, "")),
-            h("span", { class: "muted" }, t("المنشد بس أو الفرقة بس، والوقت والدف يبقون"))),
-          h("div", { class: "marks-list", id: "mutes-list" })),
+          h("div", { class: "card-head sub mutes-head" }, h("h3", {}, t("صوت مسكّت"), " ", h("span", { class: "muted", id: "mutes-n" }, "")),
+            h("span", { class: "muted" }, t("الصوت كله، أو المنشد بس، أو الفرقة بس. والوقت والدف يبقون"))),
+          h("div", { class: "marks-list", id: "mutes-list" }),
+          h("div", { class: "card-head sub mutes-head" }, h("h3", {}, t("أماكن فيها مزمار محتمل"), " ", h("span", { class: "muted", id: "miz-n" }, "")),
+            h("span", { id: "miz-all" })),
+          h("div", { class: "marks-list", id: "miz-list" }, h("div", { class: "muted mini" }, t("يدوّر على أماكن المزمار…")))),
         marksPanel()),
       h("div", { class: "mark-go" }, go, h("span", { class: "muted", id: "mk-go-hint" }, ""))));
   edBind();
@@ -1127,6 +1319,7 @@ function edLegend() {
     h("span", { style: `--c:${WORD_COL}` }, t("محذوف")),
     h("span", { style: `--c:${MUTE_COL.lead}` }, t("المنشد مشال")),
     h("span", { style: `--c:${MUTE_COL.back}` }, t("الفرقة مشالة")),
+    h("span", { style: `--c:${MUTE_COL.all}` }, t("الصوت مسكّت · المنقّط = مزمار محتمل")),
     h("span", { style: "--c:rgba(230,107,88,.6)" }, t("مخطط بالأحمر = مقصوص")),
     ...Object.values(MARK_KINDS).map((k) => h("span", { style: `--c:${k.color}` }, t`تحديدك: ${k.label}`)),
     h("span", { style: "--c:rgba(150,150,150,.8)" }, t("الخطوط الرفيعة = النبضات (عند التكبير)")));
@@ -1257,8 +1450,9 @@ function paintSelbar() {
     h("span", { class: "ed-sel-tm", dir: "ltr" }, `${fmtS(a)} – ${fmtS(b)}`),
     h("span", { class: "muted mini" }, secs(b - a)),
     h("button", { type: "button", class: "btn small", onclick: () => state.voice && state.voice.playRange(a, b) }, svgIcon("play"), h("span", {}, t("اسمع"))),
-    h("button", { type: "button", class: "btn small primary", disabled: ED.busy, title: t("ينشال المحدد بالضبط مع وقته (كلمة أو جزء)، والدف يكمل"), onclick: () => addWord(a, b) },
+    h("button", { type: "button", class: "btn small primary", disabled: ED.busy, title: t("ينشال المحدد بالضبط مع وقته (كلمة أو جزء)، وإذا فيه جزء محذوف داخل التحديد ينضاف له، والدف يكمل"), onclick: () => addWord(a, b) },
       svgIcon("trash"), h("span", {}, ED.busy ? t("يجهّز القص…") : t("احذف المحدد"))),
+    h("button", { type: "button", class: "btn small", title: t("الصوت كله يسكت هنا (مثلًا مكان مزمار باقي في الصوت)، والدف يكمل والوقت يبقى"), onclick: () => { addMute("all", a, b); done(); } }, t("🤫 سكّت الصوت هنا")),
     ED.two ? h("button", { type: "button", class: "btn small", title: t("صوت المنشد يختفي هنا، والفرقة والدف يكملون والوقت يبقى"), onclick: () => { addMute("lead", a, b); done(); } }, t("🎤 شيل المنشد بس")) : null,
     ED.two ? h("button", { type: "button", class: "btn small", title: t("صوت الفرقة يختفي هنا، والمنشد والدف يكملون والوقت يبقى"), onclick: () => { addMute("back", a, b); done(); } }, t("👥 شيل الفرقة بس")) : null,
     h("span", { class: "ed-sep" }),
@@ -1273,11 +1467,14 @@ const wordItem = (w) => ({ t0: w.t0, t1: w.t1, mode: w.mode, soft: w.soft || "au
 async function addWord(a, b) {
   const job = state.job; if (!job || ED.busy) return;
   ED.busy = true; paintSelbar();
+  // a selection over parts already removed adds to them: one removed part from the first edge to the last
+  const over = state.words.filter((o) => o.t1 >= a - 1e-3 && o.t0 <= b + 1e-3);
+  const x = Math.min(a, ...over.map((o) => o.t0)), y = Math.max(b, ...over.map((o) => o.t1));
   try {
-    const w = wordItem(await api.post(`/api/jobs/${job.id}/word`, { t0: +a.toFixed(3), t1: +b.toFixed(3), soft: "auto" }));
+    const w = wordItem(await api.post(`/api/jobs/${job.id}/word`, { t0: +x.toFixed(3), t1: +y.toFixed(3), soft: "auto" }));
     if (state.job !== job) return;
     edPush();
-    state.words = state.words.filter((o) => o.t1 <= w.t0 || o.t0 >= w.t1).concat([w]).sort((p, q) => p.t0 - q.t0);
+    state.words = state.words.filter((o) => !over.includes(o)).concat([w]).sort((p, q) => p.t0 - q.t0);
     ED.sel = null;
     editsChanged();
   } catch (e) { toast(e.message, true); }
@@ -1310,16 +1507,51 @@ function addMute(voice, a, b) {
   editsChanged();
 }
 function removeMute(m) { const i = state.mutes.indexOf(m); if (i < 0) return; edPush(); state.mutes.splice(i, 1); editsChanged(); }
+// places where a mizmar seems left in the voice (the site's suggestions, silenced only by the user)
+async function loadMizmar(job) {
+  ED.miz = null;
+  try { const r = await api.post(`/api/jobs/${job.id}/mizmar`, {}); if (state.job !== job) return; ED.miz = r.places || []; }
+  catch { ED.miz = []; }
+  ED.ver++; renderMizmar();
+}
+// the suggestions not silenced yet
+function mizOpen() {
+  const all = state.mutes.filter((m) => m.voice === "all");
+  return (ED.miz || []).filter(([a, b]) => !all.some((m) => m.t0 <= a + 0.05 && m.t1 >= b - 0.05));
+}
+function renderMizmar() {
+  const box = $("#miz-list"); if (!box || ED.miz === null || ED.miz === undefined) return;
+  const open = mizOpen(), n = $("#miz-n"), allBox = $("#miz-all");
+  if (n) n.textContent = open.length ? `(${open.length})` : "";
+  box.innerHTML = ""; if (allBox) allBox.innerHTML = "";
+  if (!ED.miz.length) { box.append(h("div", { class: "muted mini" }, t("ما لقى الموقع أماكن مزمار باقية في الصوت. لو تسمع شي، حدّده واضغط «سكّت الصوت هنا»."))); return; }
+  if (!open.length) { box.append(h("div", { class: "muted mini" }, t("سكّتّ كل الأماكن اللي اقترحها الموقع."))); return; }
+  if (allBox && open.length > 1) allBox.append(h("button", { type: "button", class: "btn small", onclick: () => {
+    edPush();
+    for (const [a, b] of open) state.mutes.push({ t0: a, t1: b, voice: "all", fade: 0.03 });
+    state.mutes.sort((p, q) => p.t0 - q.t0 || (p.voice < q.voice ? -1 : 1));
+    editsChanged();
+  } }, t("🤫 سكّت الكل")));
+  box.append(h("div", { class: "muted mini" }, t("اقتراحات من الموقع، اسمعها أول. لو المنشد يغني مع المزمار في نفس اللحظة، بيسكت معه.")));
+  for (const [a, b] of open) {
+    const row = h("div", { class: "mark-item word-item", style: `--c:${MUTE_COL.all}` },
+      h("span", { class: "sw" }),
+      h("span", { class: "word-main" }, h("b", { dir: "ltr" }, `${fmtS(a)} – ${fmtS(b)}`), " ", h("span", { class: "muted" }, secs(b - a))),
+      h("button", { type: "button", class: "icon-btn", title: t("اسمع"), "aria-label": t("اسمع"), onclick: () => state.voice && state.voice.playRange(a - 1, b + 1) }, svgIcon("play")),
+      h("button", { type: "button", class: "btn small", onclick: () => addMute("all", a, b) }, t("سكّت")));
+    row.addEventListener("click", (e) => { if (!e.target.closest("button")) { ED.sel = [a, b]; paintSelbar(); edShow(a, b); } });
+    box.append(row);
+  }
+}
 function renderMutesList() {
+  renderMizmar();
   const box = $("#mutes-list"); if (!box) return;
   const n = $("#mutes-n"); if (n) n.textContent = state.mutes.length ? `(${state.mutes.length})` : "";
   box.innerHTML = "";
-  if (!ED.two && !state.mutes.length) {
-    box.append(h("div", { class: "muted mini" }, t("ما فيه صوتين مفصولين (منشد وفرقة) في هذي الأغنية، فما يمدي يتشال واحد منهم بس.")));
-    return;
-  }
   if (!state.mutes.length) {
-    box.append(h("div", { class: "muted mini" }, t("حدّد جزء على الموجة واضغط «شيل المنشد بس» أو «شيل الفرقة بس».")));
+    box.append(h("div", { class: "muted mini" }, ED.two
+      ? t("حدّد جزء على الموجة واضغط «سكّت الصوت هنا»، أو «شيل المنشد بس» أو «شيل الفرقة بس».")
+      : t("حدّد جزء على الموجة واضغط «سكّت الصوت هنا».")));
     return;
   }
   for (const m of state.mutes) {
@@ -1327,7 +1559,7 @@ function renderMutesList() {
       h("span", { class: "sw" }),
       h("span", { class: "word-main" },
         h("b", { dir: "ltr" }, `${fmtS(m.t0)} – ${fmtS(m.t1)}`), " ", h("span", { class: "muted" }, secs(m.t1 - m.t0)), " ",
-        h("span", { class: "wbadge good" }, m.voice === "lead" ? t("🎤 المنشد مشال") : t("👥 الفرقة مشالة"))),
+        h("span", { class: "wbadge good" }, MUTE_NAME()[m.voice])),
       h("button", { type: "button", class: "icon-btn", title: t("اسمع"), "aria-label": t("اسمع"), onclick: () => state.voice && state.voice.playRange(m.t0 - 1.5, m.t1 + 1.5) }, svgIcon("play")),
       h("button", { type: "button", class: "btn small ghost", onclick: () => removeMute(m) }, t("رجّعه")));
     row.addEventListener("click", (e) => { if (!e.target.closest("button")) edShow(m.t0, m.t1); });
@@ -1356,7 +1588,7 @@ function renderWordsList() {
         h("b", { dir: "ltr" }, `${fmtS(w.t0)} – ${fmtS(w.t1)}`), " ", h("span", { class: "muted" }, secs(w.t1 - w.t0)), " ",
         h("span", { class: "wbadge " + (w.mode === "beat" ? "good" : "warn"), title: w.mode === "beat"
           ? t("الجزء المحذوف صار نبضات كاملة، فالدف يكمل بدون ما يتعثر")
-          : t("الكلمة انحذفت بالضبط؛ توسيعها كان بياكل من كلمة جنبها. الدف يكمل، وضرباته تبقى على مكانها من الأغنية") },
+          : t("انحذف المحدد بالضبط. الدف يكمل، وضرباته تبقى على مكانها من الأغنية") },
         w.mode === "beat" ? t("على النبض · الدف يكمل") : t("قص دقيق · الدف يكمل")),
         " ", moreBtn),
       h("button", { type: "button", class: "icon-btn", title: t("اسمع الدمج"), "aria-label": t("اسمع الدمج"), onclick: () => state.voice && state.voice.previewJoin(w.t0, w.t1, w.fade) }, svgIcon("play")),
@@ -1463,7 +1695,14 @@ function edLayer(w, hgt, dpr) {
     const x0 = X(m.t0), ww = Math.max(2, X(m.t1) - x0), col = MUTE_COL[m.voice];
     g.fillStyle = col + "2a"; g.fillRect(x0, top, ww, bot - top);
     g.fillStyle = col; g.fillRect(x0, hgt - 11 * dpr, ww, 6 * dpr);
-    if (ww > 90 * dpr) g.fillText(m.voice === "lead" ? t("🎤 المنشد مشال") : t("👥 الفرقة مشالة"), x0 + ww / 2, bot - 4 * dpr);
+    if (ww > 90 * dpr) g.fillText(MUTE_NAME()[m.voice], x0 + ww / 2, bot - 4 * dpr);
+  }
+  for (const [a, b] of mizOpen()) { // a mizmar the site thinks is left in the voice (a suggestion)
+    if (!vis(a, b)) continue;
+    const x0 = X(a), ww = Math.max(2, X(b) - x0);
+    g.save(); g.setLineDash([5 * dpr, 4 * dpr]); g.strokeStyle = MUTE_COL.all; g.lineWidth = 1.5 * dpr;
+    g.strokeRect(x0, top + 2 * dpr, ww, bot - top - 4 * dpr); g.restore();
+    if (ww > 60 * dpr) { g.fillStyle = MUTE_COL.all; g.fillText(t("مزمار؟"), x0 + ww / 2, top + 14 * dpr); }
   }
   const perc = ED.mode === "after" && state.job && state.job.analysis && state.job.analysis.perc_runs;
   for (const [a, b, st] of perc || []) {
@@ -1558,6 +1797,7 @@ function paintEditsSummary() {
   const mu = (v) => state.mutes.filter((m) => m.voice === v).reduce((s, m) => s + m.t1 - m.t0, 0);
   if (mu("lead") >= 0.05) parts.push(t`المنشد مشال ${Math.max(1, Math.round(mu("lead")))} ث`);
   if (mu("back") >= 0.05) parts.push(t`الفرقة مشالة ${Math.max(1, Math.round(mu("back")))} ث`);
+  if (mu("all") >= 0.05) parts.push(t`الصوت مسكّت ${Math.max(1, Math.round(mu("all")))} ث`);
   el.textContent = parts.length ? parts.join(" · ") : t("ما فيه تعديلات للحين.");
   const p = $("#ed-sum-pend"); if (p) p.classList.toggle("hidden", !editsPending());
 }
@@ -1697,7 +1937,7 @@ function buildResult(job) {
       h("span", { style: "--c:#c98ef0" }, t("نقاط بنفسجية = تصفيق"))),
     h("div", { class: "card-head sub" }, h("h3", {}, t("المقاطع"), " ", h("span", { class: "muted" }, `(${nSec})`)), h("span", { class: "muted" }, t("الضغط على أي مقطع يغيّر الدف فيه"))),
     h("div", { class: "sections-list", id: "sections-list" }));
-  root.append(h("div", { class: "editor" }, h("div", { class: "editor-main" }, stage, editsCard()), inspector(job)));
+  root.append(h("div", { class: "editor" }, h("div", { class: "editor-main" }, stage, lyricsCard(job, "result"), editsCard()), inspector(job)));
   renderSectionsList(job);
 
   const timeAt = (wrap, e) => { const r = wrap.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * wrap._dur; };
@@ -1942,13 +2182,34 @@ function trialBox(job, cur, famSel, kitSel) {
   const famName = (id, name) => tName(name || id || "—");
   const msg = h("div", { class: "muted mini", id: "trial-msg" }, "");
   const go = h("button", { type: "button", class: "btn primary small" }, svgIcon("play"), h("span", {}, t("جهّز التجربة")));
-  const dice = h("button", { type: "button", class: "btn small", title: t("صوت دف ثاني غير الحالي، بالقرعة") }, t("🎲 اختار لي"));
+  const dice = h("button", { type: "button", class: "btn small", title: t("الموقع يقترح دف ثاني يناسب الأغنية (إيقاع وصوت)، وكل ضغطة تعطي الاقتراح اللي بعده") }, t("💡 اقترح لي"));
+  const why = h("div", { class: "muted mini trial-why hidden" });
   const ab = h("div", { class: "trial-ab hidden" });
   const unsupported = state.player && state.player.simple;
   if (state.player && state.player.trial) state.player.dropTrial(); // a box made again: no trial without its switch
-  dice.addEventListener("click", () => {
-    const ks = ((state.lib && state.lib.kits) || []).map((k) => k.id).filter((id) => id !== job.result.kit && id !== kit.value);
-    if (ks.length) kit.value = ks[Math.floor(Math.random() * ks.length)];
+  // a daf the site suggests for this song: the next best rhythm (with its own real daf), and why
+  const tried = (state.triedDaf && state.triedDaf.job === job.id) ? state.triedDaf.list : [];
+  state.triedDaf = { job: job.id, list: tried };
+  dice.addEventListener("click", async () => {
+    dice.disabled = true;
+    try {
+      let r = await api.post(`/api/jobs/${job.id}/suggest`, { tried });
+      if (!r.suggestion && tried.length) { tried.length = 0; r = await api.post(`/api/jobs/${job.id}/suggest`, { tried }); }
+      const sg = r.suggestion;
+      if (!sg) { why.textContent = t("ما فيه إيقاع ثاني يناسب هذي الأغنية."); why.classList.remove("hidden"); return; }
+      tried.push(sg.family);
+      fam.value = sg.family; if (fam.selectedIndex < 0) fam.value = "auto";
+      kit.value = sg.kit || "auto"; if (kit.selectedIndex < 0) kit.value = "auto";
+      const CH = { calm: t("هادي"), medium: t("متوسط"), energetic: t("حماسي") };
+      const WHY = { groove: t("نقشته تمشي مع إيقاع موسيقى الأغنية الأصلية"), tempo: t("سرعته قريبة من سرعة الأغنية"),
+        steady: t("يبدأ كل مازورة بضربة دُم واضحة، فيبان موزون"), simpler: t("ضربه أبسط وأثبت من الحالي"), richer: t("ضربه أغنى من الحالي") };
+      const lines = sg.why.map((c) => (c.startsWith("character:") ? t`طابعه ${CH[c.split(":")[1]] || ""} مثل الأغنية` : WHY[c])).filter(Boolean);
+      why.innerHTML = "";
+      why.append(h("b", {}, t`اقتراح ${sg.rank} من ${sg.total}: ${tName(sg.family_name)}`), h("ul", {}, ...lines.map((l) => h("li", {}, l))));
+      why.classList.remove("hidden");
+      go.click(); // prepared at once, to compare
+    } catch (e) { msg.textContent = e.message; }
+    finally { dice.disabled = false; }
   });
   const paintAB = (info) => {
     ab.innerHTML = "";
@@ -1990,7 +2251,7 @@ function trialBox(job, cur, famSel, kitSel) {
       : h("div", { class: "trial-pick" },
         h("label", { class: "lbl muted" }, t("صوت الدف")), h("div", { class: "trial-kit" }, kit, dice),
         h("label", { class: "lbl muted" }, t("الإيقاع")), fam,
-        h("div", { class: "row" }, go), msg, ab));
+        why, h("div", { class: "row" }, go), msg, ab));
 }
 function arrangePane(job) {
   const st = Object.assign({}, job.result.settings || job.settings || {});

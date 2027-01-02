@@ -140,8 +140,9 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
         lead_src = audio_io.load(job_dir / "lead_src.flac")
         n = voc_src.shape[1]
         lead_src = lead_src[:, :n] if lead_src.shape[1] >= n else np.pad(lead_src, ((0, 0), (0, n - lead_src.shape[1])))
-        # the parts where the user silenced the lead singer or his group (the song keeps its time)
-        voc_src, lead_src = wordcut.apply_mutes(voc_src, lead_src, plan["settings"].get("mutes") or [], config.SR)
+    # the parts where the user silenced a voice: the lead singer, his group or the whole voice (the song
+    # keeps its time, and the daf plays on)
+    voc_src, lead_src = wordcut.apply_mutes(voc_src, lead_src, plan["settings"].get("mutes") or [], config.SR)
     out = renderer.render(an, plan, voc_src, lib, gate=st.get("gate", True) is not False, lead_src=lead_src)
     p(0.93, "export")
     rd = job_dir / "render"
@@ -185,7 +186,7 @@ def render_job(job_dir: Path, settings: dict | None = None, gains: dict | None =
         "groove_match": plan.get("groove_match"),
         "kit": plan["kit"], "clap_set": plan.get("clap_set"), "clap_name": plan.get("clap_name", ""),
         "settings": st, "sections": sec_out, "runs": out["runs"],
-        "duration_out": round(out["duration"], 2), "loudness": out["loudness"],
+        "duration_out": round(min(out["duration"], mix.shape[1] / config.SR), 2), "loudness": out["loudness"],
         "bars_out": [{"t0": round(b["t0"], 3), "L": round(b["L"], 3), "level": b["level"], "claps": b["claps"],
                       "fill": b["fill"]} for b in tl],
         "rendered_at": time.time(), "gains": gains or {}, "engine": ENGINE,
@@ -227,6 +228,14 @@ def render_trial(job_dir: Path, kit: str = "", family: str = "") -> dict:
             "of": res.get("rendered_at"), "made": time.time()}
     _write_json(td / "trial.json", info)
     return info
+
+
+def suggest_daf(job_dir: Path, tried: list[str] | None = None) -> dict | None:
+    """Another daf that suits the finished song (see arranger.suggest_daf)."""
+    res = _read_json(job_dir / "render" / "result.json")
+    an = _read_json(job_dir / "analysis.json")
+    st = arranger.merged_settings(res.get("settings"))
+    return arranger.suggest_daf(an, library.load(), st, res.get("family") or "", [str(x) for x in (tried or [])][:100])
 
 
 def add_voices(job_dir: Path, progress=None) -> dict:

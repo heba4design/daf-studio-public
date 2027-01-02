@@ -33,7 +33,7 @@ STATE = {"models": "loading", "gpu": None}
 
 ALLOWED_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mov", ".mkv", ".avi", ".wma", ".3gp"}
 FILE_WHITELIST = re.compile(r"^(peaks_src\.json|voice\.flac|lead_voice\.flac|render/(vocals|lead|back|daf|claps)\.flac|"
-                            r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav))|render/trial/(daf|claps)\.flac)$")
+                            r"render/(mix\.(mp3|wav)|peaks\.json|video\.mp4|final\.(mp3|wav))|render/trial/(daf|claps)\.flac|lyrics\.json)$")
 
 
 def _preload() -> None:
@@ -88,6 +88,7 @@ def status():
         # a song (or a voice check) is being worked on or waits: the program asks before closing
         "busy": manager.current is not None or any(
             j.get("status") in ("queued", "running") or j.get("voices_check") in ("queued", "running")
+            or j.get("lyrics") in ("queued", "running")
             for j in list(manager.jobs.values())),
     }
 
@@ -245,6 +246,41 @@ def trial(jid: str, payload: dict = Body(...)):
             raise HTTPException(500, "ما قدرت أجهّز التجربة") from e
 
 
+@app.post("/api/jobs/{jid}/lyrics")
+def start_lyrics(jid: str, again: bool = False):
+    """Write the words of the song, each with its time (in the background: the song stays ready)."""
+    job = manager.get(jid)
+    if not job:
+        raise HTTPException(404, "العمل غير موجود")
+    if not (config.JOBS_DIR / jid / "analysis.json").exists():
+        raise HTTPException(409, "الأغنية لسه ما تحلّلت")
+    return _job_view(manager.request_lyrics(jid, again=again))
+
+
+@app.post("/api/jobs/{jid}/lyrics/word")
+def fix_lyrics_word(jid: str, payload: dict = Body(...)):
+    """A word of the song corrected by hand (empty: taken away)."""
+    from . import lyrics
+
+    if not manager.get(jid):
+        raise HTTPException(404, "العمل غير موجود")
+    try:
+        return lyrics.set_word(config.JOBS_DIR / jid, int(payload.get("i", -1)), str(payload.get("text") or ""))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(400, str(e) or "الكلمة غير موجودة")
+
+
+@app.post("/api/jobs/{jid}/suggest")
+def suggest(jid: str, payload: dict | None = Body(None)):
+    """A daf that suits the song, after the current one and those already tried (instant)."""
+    job = manager.get(jid)
+    d = config.JOBS_DIR / jid
+    if not job or not (d / "render" / "result.json").exists():
+        raise HTTPException(404, "العمل غير موجود")
+    tried = (payload or {}).get("tried") or []
+    return {"suggestion": pipeline.suggest_daf(d, tried if isinstance(tried, list) else [])}
+
+
 @app.post("/api/jobs/{jid}/word")
 def refine_word(jid: str, payload: dict = Body(...)):
     """A word the user selected in the editor: where the cut goes (its edges on the quietest moment
@@ -274,6 +310,22 @@ def editor_files(jid: str):
     if not (d / "analysis.json").exists():
         raise HTTPException(409, "الأغنية لسه ما تحلّلت")
     return pipeline.editor_files(d, gate=(job.get("settings") or {}).get("gate", True) is not False)
+
+
+@app.post("/api/jobs/{jid}/mizmar")
+def find_mizmar(jid: str):
+    """Places where a mizmar (a loud instrument) seems left in the voice: suggestions for the editor."""
+    from . import mizmar
+
+    job = manager.get(jid)
+    d = config.JOBS_DIR / jid
+    if not job or not (d / "instrumental_src.flac").exists():
+        raise HTTPException(404, "العمل غير موجود")
+    try:
+        return {"places": mizmar.find(d)}
+    except Exception as e:  # noqa: BLE001 - only suggestions
+        log.warning("mizmar %s failed: %s", jid, e)
+        return {"places": []}
 
 
 @app.post("/api/jobs/{jid}/reanalyze")

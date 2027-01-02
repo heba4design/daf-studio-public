@@ -78,6 +78,9 @@ class JobManager:
                 continue
             if job.get("voices_check") in ("queued", "running"):
                 job.pop("voices_check")
+            if job.get("lyrics") in ("queued", "running"):  # stopped with the program: asked again from the page
+                for k in ("lyrics", "lyrics_progress", "lyrics_note"):
+                    job.pop(k, None)
             self.jobs[job["id"]] = job
         # resume what was waiting or running when the program closed (oldest first)
         for job in sorted(self.jobs.values(), key=lambda j: j.get("created", 0)):
@@ -184,6 +187,50 @@ class JobManager:
                 self.q.put((1, next(self._seq), ("voices", jid, {})))
         return job
 
+    def request_lyrics(self, jid: str, again: bool = False) -> dict:
+        """Write the words of a finished song (by itself, in the background: the song stays ready).
+        ``lyrics`` changes: queued, running (with ``lyrics_progress``), done or failed."""
+        job = self.get(jid)
+        if not job:
+            raise KeyError(jid)
+        with self.lock:
+            if job.get("lyrics") not in ("queued", "running") and (again or job.get("lyrics") != "done"):
+                job.update(lyrics="queued", lyrics_progress=0.0, lyrics_note="")
+                self._save(job)
+                self.q.put((0, next(self._seq), ("lyrics", jid, {})))
+        return job
+
+    def _lyrics(self, job: dict) -> None:
+        from . import lyrics
+
+        jid = job["id"]
+        with self.lock:
+            if job.get("lyrics") != "queued":
+                return
+            job["lyrics"] = "running"
+            self._save(job)
+        last = {"t": 0.0}
+
+        def prog(frac: float, note: str | None = None) -> None:
+            job["lyrics_progress"] = round(float(frac), 3)
+            if note is not None:
+                job["lyrics_note"] = note
+            if time.time() - last["t"] > 1.0:
+                last["t"] = time.time()
+                with self.lock:
+                    self._save(job)
+
+        try:
+            data = lyrics.transcribe(self._dir(jid), progress=prog)
+            with self.lock:
+                job.update(lyrics="done", lyrics_progress=1.0, lyrics_note="", lyrics_words=len(data["words"]))
+                self._save(job)
+        except Exception as e:  # noqa: BLE001 - the song stays as it was
+            log.error("lyrics %s failed: %s\n%s", jid, e, traceback.format_exc())
+            with self.lock:
+                job.update(lyrics="failed", lyrics_note=str(e)[:200])
+                self._save(job)
+
     def _voices(self, job: dict) -> None:
         jid = job["id"]
         with self.lock:
@@ -260,6 +307,8 @@ class JobManager:
         steps after it. On a computer's very first song its pace also tells how fast the heavy steps after it
         will go (a computer without a graphics card is many times slower than the starting values)."""
         now = time.time()
+        if kind == "lyrics":  # about a third of the song's length on a graphics card
+            return max(2.0, 0.3 * float(job.get("duration") or self._typical()) - (now - started))
         if kind == "voices":
             return max(2.0, self._cost(job, ["voices"], rates) - (now - started))
         plan = self._plan(job, kind)
@@ -378,6 +427,13 @@ class JobManager:
         while True:
             _, _, (kind, jid, _) = self.q.get()
             job = self.get(jid)
+            if job and kind == "lyrics":
+                self.current = ("lyrics", jid, time.time())
+                try:
+                    self._lyrics(job)
+                finally:
+                    self.current = None
+                continue
             if job and kind == "voices":
                 self.current = ("voices", jid, time.time())
                 try:
